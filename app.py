@@ -4,6 +4,7 @@ import datetime
 import inspect
 import json
 import re
+import unicodedata
 import gspread
 import pandas as pd
 import requests
@@ -71,16 +72,35 @@ st.markdown(
 
         /* --- AVATAR TONDO ESERCIZIO NELLA BARRA EXPANDER --- */
         .hevy-summary-avatar {
-            width: 44px;
-            height: 44px;
-            min-width: 44px;
-            border-radius: 50%;
-            object-fit: cover;
-            background-color: #ffffff;
-            border: 2px solid #2997ff;
-            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
-            margin-right: 11px;
-            flex-shrink: 0;
+            width: 44px !important;
+            height: 44px !important;
+            min-width: 44px !important;
+            max-width: 44px !important;
+            border-radius: 50% !important;
+            object-fit: cover !important;
+            background-color: #ffffff !important;
+            border: 2px solid #2997ff !important;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45) !important;
+            margin-right: 12px !important;
+            flex-shrink: 0 !important;
+            display: inline-block !important;
+        }
+        .hevy-summary-avatar-fallback {
+            width: 44px !important;
+            height: 44px !important;
+            min-width: 44px !important;
+            max-width: 44px !important;
+            border-radius: 50% !important;
+            background: linear-gradient(145deg, #163252, #0d1d33) !important;
+            border: 2px solid #2997ff !important;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45) !important;
+            margin-right: 12px !important;
+            flex-shrink: 0 !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            font-size: 19px !important;
+            line-height: 1 !important;
         }
 
         /* --- TABELLA SERIE 3 COLONNE PERFETTAMENTE ALLINEATE (SET | RIP | KG/MIN/SEC) --- */
@@ -328,6 +348,11 @@ st.markdown(
             display: flex !important;
             align-items: center !important;
         }
+        div[data-testid="stExpander"] summary > span:last-child {
+            display: flex !important;
+            align-items: center !important;
+            width: 100% !important;
+        }
         div[data-testid="stExpander"] summary p {
             color: #ffffff !important;
             font-weight: 700 !important;
@@ -335,6 +360,7 @@ st.markdown(
             letter-spacing: 0.2px !important;
             white-space: pre-line !important;
             line-height: 1.5 !important;
+            margin: 0 !important;
         }
         div[data-testid="stExpander"] summary span[data-testid="stIconMaterial"] {
             color: #F5D000 !important;
@@ -786,73 +812,256 @@ dati_programma, dati_storico = scarica_dati_fogli_v2(
 )
 
 
-@st.cache_data(ttl=86400)
-def cerca_immagine_esercizio(nome_esercizio):
-    nome_lower = nome_esercizio.lower().strip()
-    db_interno = {
-        "lat machine": "https://fitnessprogramer.com/wp-content/uploads/2021/02/Lat-Pulldown.gif",
-        "panca piana": "https://fitnessprogramer.com/wp-content/uploads/2021/02/Barbell-Bench-Press.gif",
-        "spinte": "https://fitnessprogramer.com/wp-content/uploads/2021/02/Incline-Dumbbell-Press.gif",
-        "squat": "https://fitnessprogramer.com/wp-content/uploads/2021/02/Barbell-Squat.gif",
-        "stacco": "https://fitnessprogramer.com/wp-content/uploads/2021/02/Barbell-Deadlift.gif",
-        "trazioni": "https://fitnessprogramer.com/wp-content/uploads/2021/02/Pull-up.gif",
-        "rematore": "https://fitnessprogramer.com/wp-content/uploads/2021/02/Barbell-Row.gif",
-        "curl": "https://fitnessprogramer.com/wp-content/uploads/2021/02/Dumbbell-Curl.gif",
-        "alzate laterali": "https://fitnessprogramer.com/wp-content/uploads/2021/02/Dumbbell-Lateral-Raise.gif",
-        "alzate frontali": "https://fitnessprogramer.com/wp-content/uploads/2021/02/Dumbbell-Front-Raise.gif",
-        "pressa": "https://fitnessprogramer.com/wp-content/uploads/2021/02/Leg-Press.gif",
-        "leg extension": "https://fitnessprogramer.com/wp-content/uploads/2021/02/Leg-Extension.gif",
-        "leg curl": "https://fitnessprogramer.com/wp-content/uploads/2021/02/Leg-Curl.gif",
-        "affondi": "https://fitnessprogramer.com/wp-content/uploads/2021/02/Dumbbell-Lunge.gif",
-        "croci": "https://fitnessprogramer.com/wp-content/uploads/2021/02/Dumbbell-Fly.gif",
-        "lento avanti": "https://fitnessprogramer.com/wp-content/uploads/2021/02/Dumbbell-Shoulder-Press.gif",
-        "french press": "https://fitnessprogramer.com/wp-content/uploads/2021/02/Skull-Crusher.gif",
-    }
-
-    for chiave, url_gif in db_interno.items():
-        if chiave in nome_lower:
-            return url_gif
-
-    traduzioni = {
-        "military": "military press",
-        "tricipiti": "triceps extension",
-        "polpacci": "calf",
-        "addominali": "crunch",
-        "crunch": "crunch",
-        "iperestensioni": "hyperextension",
-    }
-
-    termine_ricerca = nome_lower
-    for ita, eng in traduzioni.items():
-        if ita in nome_lower:
-            termine_ricerca = eng
-            break
-
+# --- 5. LIBRERIA COMPLETA ESERCIZI (FREE EXERCISE DB: 870+ ESERCIZI CON FOTO) ---
+@st.cache_data(ttl=604800)
+def carica_libreria_free_exercise_db():
+    url_json = "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/dist/exercises.json"
+    base_img = "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/"
     try:
-        url_search = f"https://wger.de/api/v2/exercise/search/?term={termine_ricerca}"
-        res = requests.get(url_search, timeout=2)
+        res = requests.get(url_json, timeout=6)
         if res.status_code == 200:
-            dati = res.json()
-            if dati.get("suggestions"):
-                for sugg in dati["suggestions"]:
-                    ex_id = sugg["data"]["id"]
-                    url_img = f"https://wger.de/api/v2/exerciseinfo/{ex_id}/"
-                    res_img = requests.get(url_img, timeout=2)
-                    if res_img.status_code == 200:
-                        dati_img = res_img.json()
-                        if dati_img.get("images"):
-                            return dati_img["images"][0]["image"]
+            lista = res.json()
+            indice = []
+            for item in lista:
+                imgs = item.get("images") or []
+                if not imgs:
+                    continue
+                nome_en = str(item.get("name", "")).lower().strip()
+                tokens = set(re.findall(r"[a-z0-9]+", nome_en))
+                indice.append(
+                    {
+                        "name": nome_en,
+                        "tokens": tokens,
+                        "url": base_img + imgs[0],
+                    }
+                )
+            return indice
     except Exception:
         pass
+    return []
+
+
+def normalizza_testo_ricerca(testo):
+    s = unicodedata.normalize("NFKD", str(testo).lower())
+    s = "".join(c for c in s if not unicodedata.combining(c))
+    s = re.sub(r"[^a-z0-9\s]", " ", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
+# Mappa completa italiano/errori comuni -> query inglese esatta per Free Exercise DB
+DIZIONARIO_ITA_ENG = [
+    # Cardio & Bici
+    ("cyclette", "bicycling stationary"),
+    ("ciclette", "bicycling stationary"),
+    ("spin bike", "bicycling stationary"),
+    ("spinning", "bicycling stationary"),
+    ("bici", "bicycling stationary"),
+    ("tapis roulant", "running treadmill"),
+    ("corsa", "running treadmill"),
+    ("camminata", "walking treadmill"),
+    ("vogatore", "rowing stationary"),
+    ("rower", "rowing stationary"),
+    ("ellittica", "elliptical trainer"),
+    ("stairmaster", "stairmaster"),
+    ("salto con la corda", "rope jumping"),
+    ("corda", "rope jumping"),
+    ("burpee", "burpee"),
+    ("jumping jack", "jumping jacks"),
+    ("mountain climber", "mountain climbers"),
+    # Petto
+    ("panca piana bilanciere", "barbell bench press medium grip"),
+    ("panca piana manubri", "dumbbell bench press"),
+    ("panca piana", "barbell bench press medium grip"),
+    ("panca inclinata bilanciere", "barbell incline bench press medium grip"),
+    ("panca inclinata manubri", "incline dumbbell press"),
+    ("panca inclinata", "incline dumbbell press"),
+    ("panca declinata", "decline barbell bench press"),
+    ("chest press", "machine bench press"),
+    ("croci manubri", "dumbbell flyes"),
+    ("croci inclinata", "incline dumbbell flyes"),
+    ("croci cavi", "cable crossover"),
+    ("croci", "dumbbell flyes"),
+    ("pectoral machine", "butterfly"),
+    ("piegamenti", "pushups"),
+    ("push up", "pushups"),
+    ("dip", "dips chest version"),
+    # Schiena
+    ("lat machine avanti", "wide grip lat pulldown"),
+    ("lat machine presa inversa", "underhand cable pulldowns"),
+    ("lat machine presa stretta", "close grip front lat pulldown"),
+    ("lat machine", "wide grip lat pulldown"),
+    ("pulldown", "wide grip lat pulldown"),
+    ("trazioni", "pullups"),
+    ("chin up", "chin up"),
+    ("rematore bilanciere", "bent over barbell row"),
+    ("rematore manubrio", "one arm dumbbell row"),
+    ("rematore manubri", "bent over two dumbbell row"),
+    ("rematore", "bent over barbell row"),
+    ("pulley", "seated cable rows"),
+    ("low row", "seated cable rows"),
+    ("t bar", "lying t bar row"),
+    ("iperestensioni", "hyperextensions back extensions"),
+    ("hyperextension", "hyperextensions back extensions"),
+    ("pullover", "bent arm dumbbell pullover"),
+    # Gambe & Glutei
+    ("squat bilanciere", "barbell full squat"),
+    ("front squat", "front barbell squat"),
+    ("goblet squat", "goblet squat"),
+    ("bulgarian", "split squat with dumbbells"),
+    ("squat bulgaro", "split squat with dumbbells"),
+    ("hack squat", "hack squat"),
+    ("squat", "barbell full squat"),
+    ("leg press", "leg press"),
+    ("pressa", "leg press"),
+    ("leg extension", "leg extensions"),
+    ("leg curl sdraiato", "lying leg curls"),
+    ("leg curl seduto", "seated leg curl"),
+    ("leg curl", "lying leg curls"),
+    ("affondi manubri", "dumbbell lunges"),
+    ("affondi bilanciere", "barbell lunge"),
+    ("affondi camminati", "barbell walking lunge"),
+    ("affondi", "dumbbell lunges"),
+    ("stacco rumeno", "romanian deadlift"),
+    ("stacco gambe tese", "stiff legged barbell deadlift"),
+    ("stacco sumo", "sumo deadlift"),
+    ("stacco", "barbell deadlift"),
+    ("hip thrust", "barbell hip thrust"),
+    ("ponte glutei", "barbell glute bridge"),
+    ("abductor", "thigh abductor"),
+    ("adductor", "thigh adductor"),
+    ("calf in piedi", "standing calf raises"),
+    ("calf seduto", "seated calf raise"),
+    ("polpacci", "standing calf raises"),
+    ("calf", "standing calf raises"),
+    # Spalle
+    ("military press", "standing military press"),
+    ("lento avanti bilanciere", "barbell shoulder press"),
+    ("lento avanti manubri", "dumbbell shoulder press"),
+    ("lento avanti", "dumbbell shoulder press"),
+    ("shoulder press", "dumbbell shoulder press"),
+    ("arnold press", "arnold dumbbell press"),
+    ("alzate laterali cavi", "cable seated lateral raise"),
+    ("alzate laterali", "side lateral raise"),
+    ("alzate frontali", "front dumbbell raise"),
+    ("alzate posteriori", "bent over dumbbell rear delt raise"),
+    ("croci inverse", "reverse machine flyes"),
+    ("face pull", "face pull"),
+    ("tirate al mento", "upright barbell row"),
+    ("scrollate", "dumbbell shrug"),
+    # Bicipiti
+    ("curl bilanciere", "barbell curl"),
+    ("curl ez", "close grip ez bar curl"),
+    ("curl panca scott", "preacher curl"),
+    ("panca scott", "preacher curl"),
+    ("curl manubri", "dumbbell bicep curl"),
+    ("curl alternato", "dumbbell alternate bicep curl"),
+    ("curl inclinata", "incline dumbbell curl"),
+    ("curl martello", "hammer curls"),
+    ("hammer curl", "hammer curls"),
+    ("curl concentrato", "concentration curls"),
+    ("curl cavi", "cable hammer curls rope attachment"),
+    ("curl", "dumbbell bicep curl"),
+    # Tricipiti
+    ("pushdown corda", "triceps pushdown rope attachment"),
+    ("pushdown", "triceps pushdown"),
+    ("push down", "triceps pushdown"),
+    ("french press", "lying triceps press"),
+    ("skull crusher", "lying triceps press"),
+    ("estensioni tricipiti", "standing dumbbell triceps extension"),
+    ("kickback", "tricep dumbbell kickback"),
+    ("panca presa stretta", "close grip barbell bench press"),
+    # Addome / Core
+    ("plank laterale", "side bridge"),
+    ("plank", "plank"),
+    ("crunch cavi", "cable crunch"),
+    ("crunch inverso", "reverse crunch"),
+    ("crunch", "crunches"),
+    ("sit up", "sit up"),
+    ("russian twist", "russian twist"),
+    ("leg raise", "hanging leg raise"),
+    ("alzate gambe", "flat bench lying leg raise"),
+    ("ab roller", "ab roller"),
+    ("dead bug", "dead bug"),
+]
+
+
+@st.cache_data(ttl=86400)
+def cerca_immagine_esercizio(nome_esercizio):
+    libreria = carica_libreria_free_exercise_db()
+    if not libreria:
+        return None
+
+    norm = normalizza_testo_ricerca(nome_esercizio)
+    query_en = norm
+
+    # 1. Traduzione mirata italiano -> inglese (ordinata per lunghezza chiave decrescente)
+    for ita, eng in sorted(DIZIONARIO_ITA_ENG, key=lambda x: len(x[0]), reverse=True):
+        if ita in norm:
+            query_en = eng
+            break
+
+    # 2. Match diretto sul nome esatto nel dataset Free Exercise DB
+    for item in libreria:
+        if item["name"] == query_en:
+            return item["url"]
+
+    # 3. Scoring per token condivisi (gestisce varianti come "Affondi con Manubrio" -> "dumbbell lunges")
+    tokens_query = set(re.findall(r"[a-z0-9]+", query_en)) - {
+        "con",
+        "di",
+        "da",
+        "al",
+        "alla",
+        "ai",
+        "e",
+        "the",
+        "with",
+        "on",
+        "in",
+        "to",
+    }
+    if not tokens_query:
+        return None
+
+    best_url = None
+    best_score = 0.0
+
+    for item in libreria:
+        inter = tokens_query & item["tokens"]
+        if not inter:
+            continue
+        score = len(inter) / max(len(tokens_query), 1)
+        # Bonus se la query è sottostringa del nome esercizio
+        if query_en in item["name"]:
+            score += 0.5
+        # Penalità leggera per nomi molto lunghi non richiesti
+        score -= 0.02 * max(0, len(item["tokens"]) - len(tokens_query))
+        if score > best_score:
+            best_score = score
+            best_url = item["url"]
+
+    if best_score >= 0.45:
+        return best_url
 
     return None
+
+
+def icona_fallback_esercizio(nome_esercizio):
+    s = normalizza_testo_ricerca(nome_esercizio)
+    if any(k in s for k in ["cyclette", "ciclette", "bici", "spin"]):
+        return "🚴"
+    if any(k in s for k in ["corsa", "tapis", "camminata", "run", "corda", "cardio"]):
+        return "🏃"
+    if any(k in s for k in ["squat", "leg", "affond", "pressa", "stacco", "glute", "polpacc", "calf"]):
+        return "🦵"
+    if any(k in s for k in ["plank", "crunch", "addom", "core", "twist"]):
+        return "🧘"
+    return "🏋️"
 
 
 # ==========================================
 # PARSING DATI (DIVERSO PER FITNESS ED ENDURANCE)
 # ==========================================
-mappa_immagini_esercizi = {}
-
 if is_fitness:
     riga_header = -1
     idx_es, idx_giorno = -1, -1
@@ -1307,6 +1516,7 @@ with tab_dash:
                 "run": "Cardio",
                 "bike": "Cardio",
                 "cyclette": "Cardio",
+                "ciclette": "Cardio",
                 "vogatore": "Cardio",
                 "rower": "Cardio",
                 "ellittica": "Cardio",
@@ -1572,8 +1782,10 @@ def render_sezione_allenamento():
                     titolo_expander = f"{es} — {testo_titolo}"
 
                 img_url = cerca_immagine_esercizio(es)
-                if img_url:
-                    mappa_avatar[f"{es} — {testo_titolo}"] = img_url
+                mappa_avatar[f"{es} — {testo_titolo}"] = {
+                    "url": img_url,
+                    "emoji": icona_fallback_esercizio(es),
+                }
 
                 with st.expander(titolo_expander, expanded=tieni_aperto):
                     if not img_url:
@@ -1705,51 +1917,90 @@ def render_sezione_allenamento():
                 full_width=True,
             )
 
-        # Inietta le immagini tonde dentro le barre degli expander
+        # Inietta e mantiene sincronizzate le immagini tonde dentro le barre degli expander
         avatar_json = json.dumps(mappa_avatar)
         components.html(
             f"""
             <script>
             (function() {{
-                const parentDoc = window.parent.document;
-                const avatarMap = {avatar_json};
+                const parentWin = window.parent;
+                const parentDoc = parentWin.document;
+                parentWin.__endufitAvatarMap = {avatar_json};
+
+                function normStr(s) {{
+                    return (s || "").replace(/\\s+/g, " ").trim().toLowerCase();
+                }}
 
                 function aggiornaAvatarBarre() {{
+                    const avatarMap = parentWin.__endufitAvatarMap || {{}};
+                    const entries = Object.entries(avatarMap).map(([k, v]) => [normStr(k), v]);
                     const summaries = parentDoc.querySelectorAll('div[data-testid="stExpander"] summary');
+
                     summaries.forEach(summary => {{
-                        const text = (summary.innerText || "").trim();
-                        let matchedUrl = null;
-                        for (const [prefix, url] of Object.entries(avatarMap)) {{
-                            if (text.startsWith(prefix)) {{
-                                matchedUrl = url;
+                        const text = normStr(summary.innerText || summary.textContent);
+                        let matched = null;
+                        for (const [prefix, info] of entries) {{
+                            if (prefix && text.startsWith(prefix)) {{
+                                matched = info;
                                 break;
                             }}
                         }}
-                        let existing = summary.querySelector("img.hevy-summary-avatar");
-                        if (matchedUrl) {{
-                            if (!existing) {{
-                                const img = parentDoc.createElement("img");
-                                img.className = "hevy-summary-avatar";
-                                img.src = matchedUrl;
-                                const pEl = summary.querySelector("p");
-                                if (pEl && pEl.parentElement) {{
-                                    pEl.parentElement.style.display = "flex";
-                                    pEl.parentElement.style.alignItems = "center";
-                                    pEl.parentElement.insertBefore(img, pEl);
-                                }} else {{
-                                    summary.insertBefore(img, summary.firstChild);
-                                }}
-                            }} else if (existing.src !== matchedUrl) {{
-                                existing.src = matchedUrl;
+
+                        const pEl = summary.querySelector("p");
+                        const container = (pEl && pEl.parentElement) ? pEl.parentElement : summary;
+                        const oldBadge = summary.querySelector(".hevy-summary-avatar, .hevy-summary-avatar-fallback");
+
+                        if (!matched) {{
+                            if (oldBadge) oldBadge.remove();
+                            return;
+                        }}
+
+                        container.style.setProperty("display", "flex", "important");
+                        container.style.setProperty("align-items", "center", "important");
+
+                        if (matched.url) {{
+                            if (oldBadge && oldBadge.tagName === "IMG" && oldBadge.dataset.url === matched.url) {{
+                                return;
                             }}
-                        }} else if (existing) {{
-                            existing.remove();
+                            if (oldBadge) oldBadge.remove();
+
+                            const img = parentDoc.createElement("img");
+                            img.className = "hevy-summary-avatar";
+                            img.dataset.url = matched.url;
+                            img.src = matched.url;
+                            img.onerror = function() {{
+                                const fb = parentDoc.createElement("span");
+                                fb.className = "hevy-summary-avatar-fallback";
+                                fb.textContent = matched.emoji || "🏋️";
+                                img.replaceWith(fb);
+                            }};
+                            container.insertBefore(img, pEl || container.firstChild);
+                        }} else {{
+                            if (oldBadge && oldBadge.classList.contains("hevy-summary-avatar-fallback")) {{
+                                return;
+                            }}
+                            if (oldBadge) oldBadge.remove();
+
+                            const fb = parentDoc.createElement("span");
+                            fb.className = "hevy-summary-avatar-fallback";
+                            fb.textContent = matched.emoji || "🏋️";
+                            container.insertBefore(fb, pEl || container.firstChild);
                         }}
                     }});
                 }}
 
                 aggiornaAvatarBarre();
-                [100, 350, 800].forEach(d => setTimeout(aggiornaAvatarBarre, d));
+                [80, 250, 600, 1200].forEach(d => setTimeout(aggiornaAvatarBarre, d));
+
+                if (!parentWin.__endufitAvatarObserver) {{
+                    parentWin.__endufitAvatarObserver = new MutationObserver(() => {{
+                        aggiornaAvatarBarre();
+                    }});
+                    parentWin.__endufitAvatarObserver.observe(parentDoc.body, {{
+                        childList: true,
+                        subtree: true
+                    }});
+                }}
             }})();
             </script>
             """,
