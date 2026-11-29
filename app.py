@@ -2,7 +2,6 @@ import streamlit as st
 import streamlit.components.v1 as components
 import datetime
 import inspect
-import json
 import re
 import unicodedata
 import gspread
@@ -23,7 +22,7 @@ st.set_page_config(
 # 2. INIZIALIZZA IL CONTROLLER DEI COOKIE
 controller = CookieController()
 
-# --- TEMA ENDUFIT PREMIUM + AVATAR TONDO IN BARRA & TIMER AFFIANCATI ---
+# --- TEMA ENDUFIT PREMIUM + AVATAR TONDO IN BARRA (100% CSS NATIVO) & TIMER AFFIANCATI ---
 st.markdown(
     """
     <style>
@@ -70,37 +69,47 @@ st.markdown(
             color: #ffffff !important;
         }
 
-        /* --- AVATAR TONDO ESERCIZIO NELLA BARRA EXPANDER --- */
-        .hevy-summary-avatar {
-            width: 44px !important;
-            height: 44px !important;
-            min-width: 44px !important;
-            max-width: 44px !important;
-            border-radius: 50% !important;
-            object-fit: cover !important;
-            background-color: #ffffff !important;
-            border: 2px solid #2997ff !important;
-            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45) !important;
-            margin-right: 12px !important;
-            flex-shrink: 0 !important;
-            display: inline-block !important;
+        /* --- CERCHIO CON IMMAGINE ESERCIZIO ACCANTO AL TITOLO NELLA BARRA EXPANDER --- */
+        div[data-testid="stElementContainer"]:has(.es-avatar-hook) {
+            height: 12px !important;
+            min-height: 12px !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: hidden !important;
         }
-        .hevy-summary-avatar-fallback {
+        .es-avatar-hook {
+            display: none !important;
+        }
+
+        /* Rende il cerchio direttamente su summary::before passando l'URL via CSS variable dal div precedente */
+        div[data-testid="stElementContainer"]:has(.es-avatar-hook) + div[data-testid="stElementContainer"] div[data-testid="stExpander"] summary::before {
+            content: "" !important;
+            display: inline-block !important;
             width: 44px !important;
             height: 44px !important;
             min-width: 44px !important;
             max-width: 44px !important;
             border-radius: 50% !important;
-            background: linear-gradient(145deg, #163252, #0d1d33) !important;
+            background-color: #ffffff !important;
+            background-image: var(--es-avatar-url, none) !important;
+            background-size: cover !important;
+            background-position: center !important;
+            background-repeat: no-repeat !important;
             border: 2px solid #2997ff !important;
             box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45) !important;
             margin-right: 12px !important;
             flex-shrink: 0 !important;
-            display: inline-flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            font-size: 19px !important;
-            line-height: 1 !important;
+            order: 1 !important;
+        }
+
+        div[data-testid="stElementContainer"]:has(.es-avatar-hook) + div[data-testid="stElementContainer"] div[data-testid="stExpander"] summary > span:first-child {
+            order: 0 !important;
+            margin-right: 10px !important;
+        }
+        div[data-testid="stElementContainer"]:has(.es-avatar-hook) + div[data-testid="stElementContainer"] div[data-testid="stExpander"] summary > span:last-child {
+            order: 2 !important;
+            flex: 1 1 auto !important;
+            min-width: 0 !important;
         }
 
         /* --- TABELLA SERIE 3 COLONNE PERFETTAMENTE ALLINEATE (SET | RIP | KG/MIN/SEC) --- */
@@ -347,11 +356,6 @@ st.markdown(
             padding: 12px 14px !important;
             display: flex !important;
             align-items: center !important;
-        }
-        div[data-testid="stExpander"] summary > span:last-child {
-            display: flex !important;
-            align-items: center !important;
-            width: 100% !important;
         }
         div[data-testid="stExpander"] summary p {
             color: #ffffff !important;
@@ -1005,7 +1009,7 @@ def cerca_immagine_esercizio(nome_esercizio):
         if item["name"] == query_en:
             return item["url"]
 
-    # 3. Scoring per token condivisi (gestisce varianti come "Affondi con Manubrio" -> "dumbbell lunges")
+    # 3. Scoring per token condivisi
     tokens_query = set(re.findall(r"[a-z0-9]+", query_en)) - {
         "con",
         "di",
@@ -1031,10 +1035,8 @@ def cerca_immagine_esercizio(nome_esercizio):
         if not inter:
             continue
         score = len(inter) / max(len(tokens_query), 1)
-        # Bonus se la query è sottostringa del nome esercizio
         if query_en in item["name"]:
             score += 0.5
-        # Penalità leggera per nomi molto lunghi non richiesti
         score -= 0.02 * max(0, len(item["tokens"]) - len(tokens_query))
         if score > best_score:
             best_score = score
@@ -1046,17 +1048,27 @@ def cerca_immagine_esercizio(nome_esercizio):
     return None
 
 
-def icona_fallback_esercizio(nome_esercizio):
+def crea_data_uri_fallback_svg(nome_esercizio):
     s = normalizza_testo_ricerca(nome_esercizio)
     if any(k in s for k in ["cyclette", "ciclette", "bici", "spin"]):
-        return "🚴"
-    if any(k in s for k in ["corsa", "tapis", "camminata", "run", "corda", "cardio"]):
-        return "🏃"
-    if any(k in s for k in ["squat", "leg", "affond", "pressa", "stacco", "glute", "polpacc", "calf"]):
-        return "🦵"
-    if any(k in s for k in ["plank", "crunch", "addom", "core", "twist"]):
-        return "🧘"
-    return "🏋️"
+        emoji = "🚴"
+    elif any(k in s for k in ["corsa", "tapis", "camminata", "run", "corda", "cardio"]):
+        emoji = "🏃"
+    elif any(k in s for k in ["squat", "leg", "affond", "pressa", "stacco", "glute", "polpacc", "calf"]):
+        emoji = "🦵"
+    elif any(k in s for k in ["plank", "crunch", "addom", "core", "twist"]):
+        emoji = "🧘"
+    else:
+        emoji = "🏋️"
+
+    svg = (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="88" height="88" viewBox="0 0 88 88">'
+        f'<rect width="88" height="88" fill="#10283E"/>'
+        f'<text x="44" y="54" font-size="40" text-anchor="middle">{emoji}</text>'
+        f"</svg>"
+    )
+    from urllib.parse import quote
+    return "data:image/svg+xml;utf8," + quote(svg)
 
 
 # ==========================================
@@ -1747,10 +1759,20 @@ def render_sezione_allenamento():
         st.divider()
         st.write("### Scheda")
 
+        # Costruisce CSS dinamico per assegnare l'immagine tonda (o icona fallback) a ogni expander
+        css_avatars = ["<style>"]
+        for idx_es, es_obj in enumerate(esercizi_assegnati):
+            es = es_obj["nome"]
+            img_url = cerca_immagine_esercizio(es) or crea_data_uri_fallback_svg(es)
+            css_avatars.append(
+                f'div[data-testid="stElementContainer"]:has(.es-hook-{idx_es}) + div[data-testid="stElementContainer"] div[data-testid="stExpander"] summary::before {{ background-image: url("{img_url}") !important; }}'
+            )
+        css_avatars.append("</style>")
+        st.markdown("\n".join(css_avatars), unsafe_allow_html=True)
+
         with st.form(key=f"form_fitness_{giorno_scelto}", clear_on_submit=False):
             esercizio_da_aggiungere = None
             esercizio_da_rimuovere = None
-            mappa_avatar = {}
 
             for idx_es, es_obj in enumerate(esercizi_assegnati):
                 es = es_obj["nome"]
@@ -1771,8 +1793,10 @@ def render_sezione_allenamento():
                 )
                 tieni_aperto = st.session_state.es_aperto == es
 
+                # Marcatore CSS adiacente che aggancia il cerchio con l'immagine alla barra dell'expander subito sotto
                 st.markdown(
-                    "<div style='margin-top: 12px;'></div>", unsafe_allow_html=True
+                    f'<div class="es-avatar-hook es-hook-{idx_es}"></div>',
+                    unsafe_allow_html=True,
                 )
 
                 # Regola fissa: note esecuzione sempre a capo su una nuova riga
@@ -1781,14 +1805,10 @@ def render_sezione_allenamento():
                 else:
                     titolo_expander = f"{es} — {testo_titolo}"
 
-                img_url = cerca_immagine_esercizio(es)
-                mappa_avatar[f"{es} — {testo_titolo}"] = {
-                    "url": img_url,
-                    "emoji": icona_fallback_esercizio(es),
-                }
+                img_url_reale = cerca_immagine_esercizio(es)
 
                 with st.expander(titolo_expander, expanded=tieni_aperto):
-                    if not img_url:
+                    if not img_url_reale:
                         st.markdown(
                             f"<div style='text-align:center;margin:4px 0 10px 0;'><a href='https://www.youtube.com/results?search_query=tutorial+esecuzione+{es.replace(' ', '+')}' target='_blank' style='text-decoration:none;font-size:13.5px;font-weight:bold;color:#2997ff;'>🎥 Guarda Tutorial Esecuzione</a></div>",
                             unsafe_allow_html=True,
@@ -1916,97 +1936,6 @@ def render_sezione_allenamento():
                 tipo="primary",
                 full_width=True,
             )
-
-        # Inietta e mantiene sincronizzate le immagini tonde dentro le barre degli expander
-        avatar_json = json.dumps(mappa_avatar)
-        components.html(
-            f"""
-            <script>
-            (function() {{
-                const parentWin = window.parent;
-                const parentDoc = parentWin.document;
-                parentWin.__endufitAvatarMap = {avatar_json};
-
-                function normStr(s) {{
-                    return (s || "").replace(/\\s+/g, " ").trim().toLowerCase();
-                }}
-
-                function aggiornaAvatarBarre() {{
-                    const avatarMap = parentWin.__endufitAvatarMap || {{}};
-                    const entries = Object.entries(avatarMap).map(([k, v]) => [normStr(k), v]);
-                    const summaries = parentDoc.querySelectorAll('div[data-testid="stExpander"] summary');
-
-                    summaries.forEach(summary => {{
-                        const text = normStr(summary.innerText || summary.textContent);
-                        let matched = null;
-                        for (const [prefix, info] of entries) {{
-                            if (prefix && text.startsWith(prefix)) {{
-                                matched = info;
-                                break;
-                            }}
-                        }}
-
-                        const pEl = summary.querySelector("p");
-                        const container = (pEl && pEl.parentElement) ? pEl.parentElement : summary;
-                        const oldBadge = summary.querySelector(".hevy-summary-avatar, .hevy-summary-avatar-fallback");
-
-                        if (!matched) {{
-                            if (oldBadge) oldBadge.remove();
-                            return;
-                        }}
-
-                        container.style.setProperty("display", "flex", "important");
-                        container.style.setProperty("align-items", "center", "important");
-
-                        if (matched.url) {{
-                            if (oldBadge && oldBadge.tagName === "IMG" && oldBadge.dataset.url === matched.url) {{
-                                return;
-                            }}
-                            if (oldBadge) oldBadge.remove();
-
-                            const img = parentDoc.createElement("img");
-                            img.className = "hevy-summary-avatar";
-                            img.dataset.url = matched.url;
-                            img.src = matched.url;
-                            img.onerror = function() {{
-                                const fb = parentDoc.createElement("span");
-                                fb.className = "hevy-summary-avatar-fallback";
-                                fb.textContent = matched.emoji || "🏋️";
-                                img.replaceWith(fb);
-                            }};
-                            container.insertBefore(img, pEl || container.firstChild);
-                        }} else {{
-                            if (oldBadge && oldBadge.classList.contains("hevy-summary-avatar-fallback")) {{
-                                return;
-                            }}
-                            if (oldBadge) oldBadge.remove();
-
-                            const fb = parentDoc.createElement("span");
-                            fb.className = "hevy-summary-avatar-fallback";
-                            fb.textContent = matched.emoji || "🏋️";
-                            container.insertBefore(fb, pEl || container.firstChild);
-                        }}
-                    }});
-                }}
-
-                aggiornaAvatarBarre();
-                [80, 250, 600, 1200].forEach(d => setTimeout(aggiornaAvatarBarre, d));
-
-                if (!parentWin.__endufitAvatarObserver) {{
-                    parentWin.__endufitAvatarObserver = new MutationObserver(() => {{
-                        aggiornaAvatarBarre();
-                    }});
-                    parentWin.__endufitAvatarObserver.observe(parentDoc.body, {{
-                        childList: true,
-                        subtree: true
-                    }});
-                }}
-            }})();
-            </script>
-            """,
-            height=0,
-            width=0,
-        )
 
         if esercizio_da_aggiungere is not None:
             es = esercizio_da_aggiungere
