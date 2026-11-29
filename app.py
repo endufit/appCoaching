@@ -21,7 +21,7 @@ st.set_page_config(
 # 2. INIZIALIZZA IL CONTROLLER DEI COOKIE
 controller = CookieController()
 
-# --- TEMA ENDUFIT: SFONDO SCURO, BLU E GIALLO ---
+# --- TEMA ENDUFIT + LAYOUT TABELLARE STILE HEVY ---
 st.markdown(
     """
     <style>
@@ -62,6 +62,68 @@ st.markdown(
             color: #ffffff !important;
         }
 
+        /* --- STILE HEVY: RIGHE SERIE COMPATTE E ORIZZONTALI ANCHE SU MOBILE --- */
+        div[data-testid="stExpander"] div[data-testid="stHorizontalBlock"] {
+            display: flex !important;
+            flex-direction: row !important;
+            flex-wrap: nowrap !important;
+            align-items: center !important;
+            gap: 6px !important;
+            margin-bottom: 4px !important;
+        }
+
+        div[data-testid="stExpander"] div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
+            min-width: 0 !important;
+        }
+
+        /* Riduce lo spazio verticale interno delle celle nella tabella serie */
+        div[data-testid="stExpander"] div[data-testid="stVerticalBlock"] {
+            gap: 0.35rem !important;
+        }
+
+        /* Intestazione colonne stile Hevy (SET | PREC. | RIP | KG) */
+        .hevy-col-hdr {
+            font-size: 11px !important;
+            font-weight: 800 !important;
+            letter-spacing: 0.8px !important;
+            text-transform: uppercase !important;
+            color: rgba(255, 255, 255, 0.5) !important;
+            text-align: center !important;
+            padding: 4px 0 6px 0 !important;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+        }
+
+        /* Badge numero serie stile Hevy */
+        .hevy-set-badge {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 40px;
+            border-radius: 9px;
+            background: rgba(41, 151, 255, 0.14);
+            border: 1px solid rgba(41, 151, 255, 0.32);
+            color: #ffffff !important;
+            font-weight: 800;
+            font-size: 15px;
+        }
+
+        /* Cella storico precedente stile Hevy */
+        .hevy-prev-cell {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 40px;
+            padding: 0 4px;
+            border-radius: 9px;
+            background: rgba(255, 255, 255, 0.03);
+            color: rgba(255, 255, 255, 0.55) !important;
+            font-size: 12.5px;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
         /* CONTENITORI CAMPI DI INPUT, TEXTAREA E TENDINE */
         div[data-baseweb="input"],
         div[data-baseweb="input"] > div,
@@ -70,10 +132,17 @@ st.markdown(
         div[data-baseweb="textarea"],
         div[data-baseweb="textarea"] > div {
             background-color: #111b33 !important;
-            border: 1.5px solid rgba(255, 255, 255, 0.25) !important;
-            border-radius: 10px !important;
+            border: 1.5px solid rgba(255, 255, 255, 0.18) !important;
+            border-radius: 9px !important;
             color: #ffffff !important;
             transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease !important;
+        }
+
+        /* Altezza compatta per i number_input dentro le card esercizio */
+        div[data-testid="stExpander"] div[data-baseweb="input"],
+        div[data-testid="stExpander"] div[data-baseweb="base-input"] {
+            height: 40px !important;
+            min-height: 40px !important;
         }
 
         /* EVIDENZIAZIONE CHIARA DEL CAMPO MENTRE LO STAI COMPILANDO */
@@ -85,7 +154,7 @@ st.markdown(
         div[data-baseweb="textarea"] > div:focus-within {
             background-color: #172544 !important;
             border-color: #2997ff !important;
-            box-shadow: 0 0 0 3px rgba(41, 151, 255, 0.35) !important;
+            box-shadow: 0 0 0 2.5px rgba(41, 151, 255, 0.35) !important;
         }
 
         /* TESTO E CURSORE BIANCHI SU TUTTI GLI INPUT + ANTI-ZOOM MOBILE */
@@ -97,22 +166,21 @@ st.markdown(
             color: #ffffff !important;
             -webkit-text-fill-color: #ffffff !important;
             caret-color: #2997ff !important;
-            font-size: 18px !important;
+            font-size: 16px !important;
             font-weight: 700 !important;
             background-color: transparent !important;
         }
 
-        /* PULSANTI - / + DEL NUMBER INPUT BEN VISIBILI */
-        button[data-testid="stNumberInputStepDown"],
-        button[data-testid="stNumberInputStepUp"] {
-            background-color: rgba(255, 255, 255, 0.08) !important;
-            color: #ffffff !important;
-            border: none !important;
+        /* Input numerici centrati stile Hevy */
+        div[data-testid="stExpander"] div[data-testid="stNumberInput"] input {
+            text-align: center !important;
+            padding: 0 4px !important;
         }
-        button[data-testid="stNumberInputStepDown"] svg,
-        button[data-testid="stNumberInputStepUp"] svg {
-            fill: #ffffff !important;
-            color: #ffffff !important;
+
+        /* Nasconde i pulsantini -/+ dentro le righe compatte per lasciare spazio ai numeri su mobile */
+        div[data-testid="stExpander"] button[data-testid="stNumberInputStepDown"],
+        div[data-testid="stExpander"] button[data-testid="stNumberInputStepUp"] {
+            display: none !important;
         }
 
         /* ELEMENTI DENTRO LE TENDINE (SELECTBOX) */
@@ -138,8 +206,8 @@ st.markdown(
         /* Linee orizzontali */
         hr {
             border-bottom: 1px solid #ffffff !important;
-            opacity: 0.3 !important;
-            margin: 2em 0 !important;
+            opacity: 0.2 !important;
+            margin: 1.5em 0 !important;
         }
 
         /* Icone calendario e tendine bianche */
@@ -185,44 +253,49 @@ st.markdown(
             box-shadow: 0 4px 15px rgba(230, 57, 70, 0.3) !important;
         }
 
-        /* Pulsante Secondario */
+        /* Pulsante Secondario (+ Aggiungi Serie / - Rimuovi Serie) */
         button[kind="secondary"],
         div[data-testid="stFormSubmitButton"] button:not([kind="primaryFormSubmit"]):not([kind="primary"]),
         div.stButton > button:not([kind="primary"]) {
-            background-color: #2997ff !important;
-            color: white !important;
-            border: none !important;
-            border-radius: 50px !important;
-            font-weight: 600 !important;
-            box-shadow: 0 4px 10px rgba(41, 151, 255, 0.3) !important;
-            transition: all 0.3s ease !important;
+            background-color: rgba(41, 151, 255, 0.16) !important;
+            border: 1px solid rgba(41, 151, 255, 0.45) !important;
+            color: #60b5ff !important;
+            border-radius: 12px !important;
+            font-weight: 700 !important;
+            font-size: 13.5px !important;
+            min-height: 38px !important;
+            padding: 4px 10px !important;
+            transition: all 0.2s ease !important;
         }
 
         button[kind="secondary"]:hover,
         div[data-testid="stFormSubmitButton"] button:not([kind="primaryFormSubmit"]):not([kind="primary"]):hover,
         div.stButton > button:not([kind="primary"]):hover {
-            background-color: #1a75d1 !important;
+            background-color: rgba(41, 151, 255, 0.28) !important;
+            color: #ffffff !important;
         }
 
-        /* Expanders */
+        /* Card Esercizio stile Hevy */
         div[data-testid="stExpander"] {
-            background-color: rgba(255, 255, 255, 0.03) !important;
-            border: 1px solid rgba(255, 255, 255, 0.08) !important;
+            background-color: #0b1326 !important;
+            border: 1px solid rgba(255, 255, 255, 0.1) !important;
             border-radius: 16px !important;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25) !important;
         }
         div[data-testid="stExpander"] summary {
             background-color: transparent !important;
+            padding: 12px 14px !important;
         }
         div[data-testid="stExpander"] summary p {
             color: #ffffff !important;
-            font-weight: bold !important;
-            font-size: 16px !important;
-            letter-spacing: 0.5px !important;
+            font-weight: 700 !important;
+            font-size: 15.5px !important;
+            letter-spacing: 0.2px !important;
             white-space: pre-line !important;
-            line-height: 1.55 !important;
+            line-height: 1.5 !important;
         }
         div[data-testid="stExpander"] summary span[data-testid="stIconMaterial"] {
-            color: #ffffff !important;
+            color: #2997ff !important;
         }
 
         /* Tabs */
@@ -234,7 +307,7 @@ st.markdown(
             color: #2997ff !important;
         }
         div[data-baseweb="tab-highlight"] {
-            background-color: #ffffff !important;
+            background-color: #2997ff !important;
         }
 
         @media all and (display-mode: standalone) {
@@ -249,7 +322,6 @@ st.markdown(
     <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; margin-top: -15px; margin-bottom: 22px;">
         <svg width="108" height="108" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" style="filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.45));">
             <circle cx="100" cy="100" r="95" fill="#10283E" stroke="rgba(245, 208, 0, 0.35)" stroke-width="2.5"/>
-            <!-- Monogramma EF Giallo -->
             <path d="M 94 38 C 79 38, 65 42, 54 49" fill="none" stroke="#F5D000" stroke-width="8.5" stroke-linecap="butt"/>
             <line x1="94" y1="34" x2="94" y2="166" stroke="#F5D000" stroke-width="8.5" stroke-linecap="butt"/>
             <line x1="56" y1="84" x2="94" y2="84" stroke="#F5D000" stroke-width="8.5" stroke-linecap="butt"/>
@@ -288,7 +360,6 @@ components.html(
                 canvas.height = 512;
                 const ctx = canvas.getContext("2d");
 
-                // Sfondo blu navy pieno per icona iOS/Android
                 ctx.fillStyle = "#10283E";
                 ctx.fillRect(0, 0, 512, 512);
 
@@ -296,7 +367,6 @@ components.html(
                 ctx.lineWidth = 22;
                 ctx.lineCap = "butt";
 
-                // E specchiata (sinistra)
                 ctx.beginPath();
                 ctx.moveTo(240, 98);
                 ctx.quadraticCurveTo(185, 98, 138, 126);
@@ -317,7 +387,6 @@ components.html(
                 ctx.quadraticCurveTo(185, 414, 138, 386);
                 ctx.stroke();
 
-                // F (destra)
                 ctx.beginPath();
                 ctx.moveTo(272, 98);
                 ctx.quadraticCurveTo(327, 98, 374, 126);
@@ -408,6 +477,7 @@ components.html(
             }
 
             const widgetBox =
+                el.closest('[data-testid="stHorizontalBlock"]') ||
                 el.closest('[data-testid="stNumberInput"]') ||
                 el.closest('[data-testid="stTextArea"]') ||
                 el.closest('[data-baseweb="input"]') ||
@@ -794,6 +864,39 @@ if is_fitness:
         df_storico = pd.DataFrame(dati_storico_puliti, columns=header_storico)
     else:
         df_storico = pd.DataFrame()
+
+    # Ricava i valori dell'ultima sessione per ogni esercizio (colonna "PREC." stile Hevy)
+    storico_precedente = {}
+    if not df_storico.empty and "Esercizio" in df_storico.columns:
+        col_rip_st = next(
+            (c for c in df_storico.columns if "rip" in str(c).lower()), None
+        )
+        col_kg_st = next(
+            (c for c in df_storico.columns if "kg" in str(c).lower()), None
+        )
+        col_data_st = next(
+            (c for c in df_storico.columns if "data" in str(c).lower()), None
+        )
+        for es_name, grp in df_storico.groupby("Esercizio"):
+            es_key = str(es_name).strip().lower()
+            if col_data_st:
+                ultima_data = grp[col_data_st].iloc[-1]
+                ultime_righe = grp[grp[col_data_st] == ultima_data]
+            else:
+                ultime_righe = grp
+            lista_set = []
+            for _, row_s in ultime_righe.iterrows():
+                r_val = str(row_s[col_rip_st]).strip() if col_rip_st else ""
+                k_val = str(row_s[col_kg_st]).strip() if col_kg_st else ""
+                if r_val and k_val and k_val != "0":
+                    lista_set.append(f"{r_val} × {k_val}")
+                elif r_val:
+                    lista_set.append(f"{r_val} rip")
+                elif k_val:
+                    lista_set.append(k_val)
+                else:
+                    lista_set.append("—")
+            storico_precedente[es_key] = lista_set
 
     def ottieni_testo_titolo(
         es_nome, serie_coach, rip_coach, carico_coach, recupero_coach
@@ -1308,7 +1411,7 @@ def pulsante_form(label, key, tipo="secondary", full_width=True):
 
 
 # ==========================================
-# SEZIONE 2: SCHEDA DI ALLENAMENTO (ISOLATA CON FRAGMENT + FORM)
+# SEZIONE 2: SCHEDA DI ALLENAMENTO (ISOLATA CON FRAGMENT + FORM, LAYOUT STILE HEVY)
 # ==========================================
 @st.fragment
 def render_sezione_allenamento():
@@ -1373,9 +1476,10 @@ def render_sezione_allenamento():
                 tieni_aperto = st.session_state.es_aperto == es
 
                 st.markdown(
-                    "<div style='margin-top: 15px;'></div>", unsafe_allow_html=True
+                    "<div style='margin-top: 12px;'></div>", unsafe_allow_html=True
                 )
 
+                # Regola fissa: note esecuzione sempre a capo su una nuova riga
                 if note_coach and note_coach.lower() not in ["nan", "n/d"]:
                     titolo_expander = f"{es} — {testo_titolo}  \nNote esec: {note_coach}"
                 else:
@@ -1385,12 +1489,12 @@ def render_sezione_allenamento():
                     img_url = cerca_immagine_esercizio(es)
                     if img_url:
                         st.markdown(
-                            f'<div style="display:flex;justify-content:center;margin-bottom:15px;margin-top:10px;"><img src="{img_url}" width="200" style="border-radius:10px;"></div>',
+                            f'<div style="display:flex;justify-content:center;margin-bottom:12px;margin-top:6px;"><img src="{img_url}" width="175" style="border-radius:12px;border:1px solid rgba(255,255,255,0.1);"></div>',
                             unsafe_allow_html=True,
                         )
                     else:
                         st.markdown(
-                            f"<div style='text-align:center;margin-bottom:15px;margin-top:10px;'><a href='https://www.youtube.com/results?search_query=tutorial+esecuzione+{es.replace(' ', '+')}' target='_blank' style='text-decoration:none;font-size:14px;font-weight:bold;color:#e63946;'>🎥 Cerca Tutorial YouTube</a></div>",
+                            f"<div style='text-align:center;margin-bottom:12px;margin-top:6px;'><a href='https://www.youtube.com/results?search_query=tutorial+esecuzione+{es.replace(' ', '+')}' target='_blank' style='text-decoration:none;font-size:13.5px;font-weight:bold;color:#2997ff;'>🎥 Guarda Tutorial Esecuzione</a></div>",
                             unsafe_allow_html=True,
                         )
 
@@ -1405,44 +1509,82 @@ def render_sezione_allenamento():
                     ha_secondi = '"' in str(rip_coach)
 
                     if not carico_vuoto:
-                        etichetta_col2 = "Kg"
+                        etichetta_col2 = "KG"
                         step_col2 = 0.5
                     else:
                         if ha_minuti:
-                            etichetta_col2 = "Minuti"
+                            etichetta_col2 = "MIN"
                             step_col2 = 1.0
                         elif ha_secondi:
-                            etichetta_col2 = "Secondi"
+                            etichetta_col2 = "SEC"
                             step_col2 = 5.0
                         else:
-                            etichetta_col2 = "Kg"
+                            etichetta_col2 = "KG"
                             step_col2 = 0.5
 
-                    for i in range(st.session_state.contatore_serie[es]):
-                        st.markdown(f"**Serie {i + 1}**")
-                        c1, c2 = st.columns(2)
+                    # Intestazione tabella compatta stile Hevy: SET | PREC. | RIP | KG
+                    h_set, h_prev, h_rip, h_kg = st.columns([0.9, 1.8, 1.5, 1.5])
+                    h_set.markdown(
+                        "<div class='hevy-col-hdr'>SET</div>", unsafe_allow_html=True
+                    )
+                    h_prev.markdown(
+                        "<div class='hevy-col-hdr'>PREC.</div>", unsafe_allow_html=True
+                    )
+                    h_rip.markdown(
+                        "<div class='hevy-col-hdr'>RIP</div>", unsafe_allow_html=True
+                    )
+                    h_kg.markdown(
+                        f"<div class='hevy-col-hdr'>{etichetta_col2}</div>",
+                        unsafe_allow_html=True,
+                    )
 
+                    lista_prec = storico_precedente.get(es.strip().lower(), [])
+
+                    for i in range(st.session_state.contatore_serie[es]):
                         key_rip = f"inp_rip_{giorno_scelto}_{es}_{i}"
                         key_kg = f"inp_kg_{giorno_scelto}_{es}_{i}"
                         st.session_state.setdefault(key_rip, 0)
                         st.session_state.setdefault(key_kg, 0.0)
 
-                        with c1:
+                        val_prec = lista_prec[i] if i < len(lista_prec) else "—"
+
+                        col_set, col_prev, col_rip, col_kg = st.columns(
+                            [0.9, 1.8, 1.5, 1.5]
+                        )
+
+                        with col_set:
+                            st.markdown(
+                                f"<div class='hevy-set-badge'>{i + 1}</div>",
+                                unsafe_allow_html=True,
+                            )
+
+                        with col_prev:
+                            st.markdown(
+                                f"<div class='hevy-prev-cell'>{val_prec}</div>",
+                                unsafe_allow_html=True,
+                            )
+
+                        with col_rip:
                             st.number_input(
                                 "Ripetizioni",
                                 min_value=0,
                                 step=1,
                                 key=key_rip,
+                                label_visibility="collapsed",
                             )
 
-                        with c2:
+                        with col_kg:
                             st.number_input(
                                 etichetta_col2,
                                 min_value=0.0,
                                 step=step_col2,
                                 key=key_kg,
+                                label_visibility="collapsed",
                             )
 
+                    st.markdown(
+                        "<div style='margin-top: 8px;'></div>", unsafe_allow_html=True
+                    )
                     btn_col1, btn_col2 = st.columns(2)
                     with btn_col1:
                         if pulsante_form(
