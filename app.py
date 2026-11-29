@@ -2,6 +2,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 import datetime
 import inspect
+import json
 import re
 import gspread
 import pandas as pd
@@ -21,7 +22,7 @@ st.set_page_config(
 # 2. INIZIALIZZA IL CONTROLLER DEI COOKIE
 controller = CookieController()
 
-# --- TEMA ENDUFIT PREMIUM + ALLINEAMENTO RIGHE & TIMER SERIE/RECUPERO ---
+# --- TEMA ENDUFIT PREMIUM + AVATAR TONDO IN BARRA & TIMER AFFIANCATI ---
 st.markdown(
     """
     <style>
@@ -68,22 +69,18 @@ st.markdown(
             color: #ffffff !important;
         }
 
-        /* --- CARD MEDIA ESERCIZIO --- */
-        .hevy-media-box {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            margin: 6px auto 14px auto;
-            padding: 8px;
-            width: fit-content;
-            background: linear-gradient(145deg, rgba(255,255,255,0.07), rgba(255,255,255,0.02));
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            border-radius: 16px;
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-        }
-        .hevy-media-box img {
-            border-radius: 11px;
-            display: block;
+        /* --- AVATAR TONDO ESERCIZIO NELLA BARRA EXPANDER --- */
+        .hevy-summary-avatar {
+            width: 44px;
+            height: 44px;
+            min-width: 44px;
+            border-radius: 50%;
+            object-fit: cover;
+            background-color: #ffffff;
+            border: 2px solid #2997ff;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+            margin-right: 11px;
+            flex-shrink: 0;
         }
 
         /* --- TABELLA SERIE 3 COLONNE PERFETTAMENTE ALLINEATE (SET | RIP | KG/MIN/SEC) --- */
@@ -327,15 +324,17 @@ st.markdown(
         }
         div[data-testid="stExpander"] summary {
             background-color: rgba(255, 255, 255, 0.015) !important;
-            padding: 14px 16px !important;
+            padding: 12px 14px !important;
+            display: flex !important;
+            align-items: center !important;
         }
         div[data-testid="stExpander"] summary p {
             color: #ffffff !important;
             font-weight: 700 !important;
-            font-size: 15.5px !important;
+            font-size: 15px !important;
             letter-spacing: 0.2px !important;
             white-space: pre-line !important;
-            line-height: 1.55 !important;
+            line-height: 1.5 !important;
         }
         div[data-testid="stExpander"] summary span[data-testid="stIconMaterial"] {
             color: #F5D000 !important;
@@ -384,223 +383,6 @@ st.markdown(
     </div>
 """,
     unsafe_allow_html=True,
-)
-
-# --- SCRIPT PER ICONA HOME SCREEN, DARK VIEWPORT SU iOS E TRASLAZIONE CAMPO SOPRA TASTIERA ---
-components.html(
-    """
-    <script>
-    (function() {
-        const parentWin = window.parent;
-        const parentDoc = parentWin.document;
-
-        function impostaIconaApp(doc) {
-            if (!doc || doc.__endufitIconApplied) return;
-            doc.__endufitIconApplied = true;
-            try {
-                const canvas = doc.createElement("canvas");
-                canvas.width = 512;
-                canvas.height = 512;
-                const ctx = canvas.getContext("2d");
-
-                ctx.fillStyle = "#10283E";
-                ctx.fillRect(0, 0, 512, 512);
-
-                ctx.strokeStyle = "#F5D000";
-                ctx.lineWidth = 22;
-                ctx.lineCap = "butt";
-
-                ctx.beginPath();
-                ctx.moveTo(240, 98);
-                ctx.quadraticCurveTo(185, 98, 138, 126);
-                ctx.stroke();
-
-                ctx.beginPath();
-                ctx.moveTo(240, 88);
-                ctx.lineTo(240, 424);
-                ctx.stroke();
-
-                ctx.beginPath();
-                ctx.moveTo(144, 215);
-                ctx.lineTo(240, 215);
-                ctx.stroke();
-
-                ctx.beginPath();
-                ctx.moveTo(240, 414);
-                ctx.quadraticCurveTo(185, 414, 138, 386);
-                ctx.stroke();
-
-                ctx.beginPath();
-                ctx.moveTo(272, 98);
-                ctx.quadraticCurveTo(327, 98, 374, 126);
-                ctx.stroke();
-
-                ctx.beginPath();
-                ctx.moveTo(272, 88);
-                ctx.lineTo(272, 422);
-                ctx.stroke();
-
-                ctx.beginPath();
-                ctx.moveTo(272, 308);
-                ctx.lineTo(364, 308);
-                ctx.stroke();
-
-                const iconUrl = canvas.toDataURL("image/png");
-                doc.querySelectorAll('link[rel="shortcut icon"], link[rel="icon"], link[rel="apple-touch-icon"]').forEach(el => el.remove());
-
-                const appleTouchIcon = doc.createElement("link");
-                appleTouchIcon.rel = "apple-touch-icon";
-                appleTouchIcon.href = iconUrl;
-                doc.head.appendChild(appleTouchIcon);
-
-                const favicon = doc.createElement("link");
-                favicon.rel = "icon";
-                favicon.type = "image/png";
-                favicon.href = iconUrl;
-                doc.head.appendChild(favicon);
-            } catch (e) {}
-        }
-
-        function forzaSfondoScuroDocumento(doc) {
-            if (!doc) return;
-            try {
-                doc.documentElement.style.setProperty("background-color", "#050A18", "important");
-                doc.documentElement.style.setProperty("color-scheme", "dark", "important");
-                if (doc.body) {
-                    doc.body.style.setProperty("background-color", "#050A18", "important");
-                    doc.body.style.setProperty("color-scheme", "dark", "important");
-                }
-                let metaTheme = doc.querySelector('meta[name="theme-color"]');
-                if (!metaTheme) {
-                    metaTheme = doc.createElement("meta");
-                    metaTheme.name = "theme-color";
-                    doc.head.appendChild(metaTheme);
-                }
-                metaTheme.content = "#050A18";
-
-                let metaScheme = doc.querySelector('meta[name="color-scheme"]');
-                if (!metaScheme) {
-                    metaScheme = doc.createElement("meta");
-                    metaScheme.name = "color-scheme";
-                    doc.head.appendChild(metaScheme);
-                }
-                metaScheme.content = "dark";
-            } catch (e) {}
-        }
-
-        forzaSfondoScuroDocumento(parentDoc);
-        impostaIconaApp(parentDoc);
-        try {
-            if (parentWin.top && parentWin.top.document) {
-                forzaSfondoScuroDocumento(parentWin.top.document);
-                impostaIconaApp(parentWin.top.document);
-            }
-        } catch (e) {}
-
-        if (parentWin.__endufitKeyboardScrollV3) return;
-        parentWin.__endufitKeyboardScrollV3 = true;
-
-        function getAncestors(el) {
-            const list = [];
-            let curr = el ? el.parentElement : null;
-            while (curr) {
-                list.push(curr);
-                curr = curr.parentElement;
-            }
-            return list;
-        }
-
-        function portaCampoInAlto(el) {
-            if (!el) return;
-            const tag = el.tagName;
-            if (tag !== "INPUT" && tag !== "TEXTAREA") return;
-
-            if (parentWin.scrollY !== 0) {
-                parentWin.scrollTo(0, 0);
-            }
-
-            const widgetBox =
-                el.closest('[data-testid="stHorizontalBlock"]') ||
-                el.closest('[data-testid="stNumberInput"]') ||
-                el.closest('[data-testid="stTextArea"]') ||
-                el.closest('[data-baseweb="input"]') ||
-                el;
-
-            const vv = parentWin.visualViewport;
-            const vvTop = vv ? vv.offsetTop : 0;
-            const rect = widgetBox.getBoundingClientRect();
-
-            const targetTop = vvTop + 65;
-            const delta = rect.top - targetTop;
-
-            if (Math.abs(delta) < 4) return;
-
-            let remaining = delta;
-            const candidates = [
-                ...getAncestors(widgetBox),
-                parentDoc.querySelector('section[data-testid="stMain"]'),
-                parentDoc.querySelector('[data-testid="stAppViewContainer"]'),
-                parentDoc.querySelector('.stApp'),
-                parentDoc.scrollingElement || parentDoc.documentElement,
-                parentDoc.body
-            ];
-
-            const seen = new Set();
-            for (const scroller of candidates) {
-                if (!scroller || seen.has(scroller)) continue;
-                seen.add(scroller);
-
-                const maxScroll = scroller.scrollHeight - scroller.clientHeight;
-                if (maxScroll > 5) {
-                    const before = scroller.scrollTop;
-                    scroller.scrollTop = Math.max(0, Math.min(maxScroll, before + remaining));
-                    const moved = scroller.scrollTop - before;
-                    remaining -= moved;
-                    if (Math.abs(remaining) < 2) break;
-                }
-            }
-        }
-
-        function schedulaSpostamento(target) {
-            if (!target || (target.tagName !== "INPUT" && target.tagName !== "TEXTAREA")) return;
-            [50, 180, 350, 550].forEach(delay => {
-                setTimeout(() => {
-                    if (parentDoc.activeElement === target) {
-                        portaCampoInAlto(target);
-                    }
-                }, delay);
-            });
-        }
-
-        parentDoc.addEventListener("focusin", function(e) {
-            schedulaSpostamento(e.target);
-        }, true);
-
-        parentDoc.addEventListener("click", function(e) {
-            const inp = e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")
-                ? e.target
-                : (e.target && e.target.closest ? e.target.closest("input, textarea") : null);
-            if (inp) schedulaSpostamento(inp);
-        }, true);
-
-        if (parentWin.visualViewport) {
-            const onViewportChange = () => {
-                if (parentWin.scrollY !== 0) {
-                    parentWin.scrollTo(0, 0);
-                }
-                const active = parentDoc.activeElement;
-                if (active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA")) {
-                    portaCampoInAlto(active);
-                }
-            };
-            parentWin.visualViewport.addEventListener("resize", onViewportChange);
-            parentWin.visualViewport.addEventListener("scroll", onViewportChange);
-        }
-    })();
-    </script>
-    """,
-    height=0,
-    width=0,
 )
 
 
@@ -669,6 +451,10 @@ def render_timer_esercizio(sec_serie, label_serie, sec_recupero, label_recupero)
             }
         )
 
+    grid_cols = (
+        "repeat(2, minmax(0, 1fr))" if len(timers_config) == 2 else "minmax(0, 1fr)"
+    )
+
     cards_html = ""
     for t in timers_config:
         tid = t["id"]
@@ -680,7 +466,7 @@ def render_timer_esercizio(sec_serie, label_serie, sec_recupero, label_recupero)
                         <span id="display_{tid}" class="timer-digits">00:00</span>
                     </div>
                     <div class="timer-actions">
-                        <button id="btn_{tid}" class="btn-start" style="background: {t['btnBg']}; color: {t['btnColor']};" onclick="toggleTimer('{tid}')">▶ Avvia</button>
+                        <button id="btn_{tid}" class="btn-start" style="background: {t['btnBg']}; color: {t['btnColor']};" onclick="toggleTimer('{tid}')">▶</button>
                         <button class="btn-reset" onclick="resetTimer('{tid}')" title="Azzera">↺</button>
                     </div>
                 </div>
@@ -695,8 +481,6 @@ def render_timer_esercizio(sec_serie, label_serie, sec_recupero, label_recupero)
         tid = t["id"]
         js_init += f"timers['{tid}'] = {{ total: {t['seconds']}, remaining: {t['seconds']}, intervalId: null, endTime: null }};\n"
 
-    altezza_iframe = 88 if len(timers_config) == 1 else 174
-
     components.html(
         f"""
         <!DOCTYPE html>
@@ -707,38 +491,44 @@ def render_timer_esercizio(sec_serie, label_serie, sec_recupero, label_recupero)
             * {{ box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }}
             html, body {{ background-color: #0b1428; overflow: hidden; padding: 2px; }}
             .timers-wrap {{
-                display: flex;
-                flex-direction: column;
+                display: grid;
+                grid-template-columns: {grid_cols};
                 gap: 8px;
+                width: 100%;
             }}
             .timer-card {{
                 background: linear-gradient(135deg, #10243e, #0c182e);
                 border: 1px solid rgba(41, 151, 255, 0.35);
                 border-radius: 14px;
-                padding: 10px 14px;
+                padding: 9px 10px;
                 display: flex;
                 flex-direction: column;
-                gap: 8px;
+                gap: 7px;
+                min-width: 0;
             }}
             .timer-top {{
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
-                gap: 8px;
+                gap: 4px;
             }}
             .timer-info {{
                 display: flex;
                 flex-direction: column;
                 gap: 2px;
+                min-width: 0;
             }}
             .timer-tag {{
-                font-size: 10.5px;
+                font-size: 9.5px;
                 font-weight: 800;
-                letter-spacing: 0.8px;
+                letter-spacing: 0.4px;
                 text-transform: uppercase;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
             }}
             .timer-digits {{
-                font-size: 24px;
+                font-size: 20px;
                 font-weight: 800;
                 font-variant-numeric: tabular-nums;
                 color: #ffffff;
@@ -748,28 +538,33 @@ def render_timer_esercizio(sec_serie, label_serie, sec_recupero, label_recupero)
             .timer-actions {{
                 display: flex;
                 align-items: center;
-                gap: 8px;
+                gap: 5px;
+                flex-shrink: 0;
             }}
             button {{
                 border: none;
-                border-radius: 10px;
+                border-radius: 9px;
                 font-weight: 800;
                 font-size: 13px;
                 cursor: pointer;
-                padding: 8px 13px;
+                height: 32px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
                 transition: transform 0.1s ease;
             }}
-            button:active {{ transform: scale(0.96); }}
-            .btn-start {{ min-width: 92px; }}
+            button:active {{ transform: scale(0.95); }}
+            .btn-start {{ width: 38px; padding: 0; }}
             .btn-reset {{
                 background: rgba(255, 255, 255, 0.08);
                 color: rgba(255, 255, 255, 0.85);
                 border: 1px solid rgba(255, 255, 255, 0.15);
-                padding: 8px 10px;
+                width: 30px;
+                padding: 0;
             }}
             .progress-track {{
                 width: 100%;
-                height: 5px;
+                height: 4px;
                 background: rgba(255, 255, 255, 0.1);
                 border-radius: 99px;
                 overflow: hidden;
@@ -832,7 +627,7 @@ def render_timer_esercizio(sec_serie, label_serie, sec_recupero, label_recupero)
                     if (t.intervalId) {{
                         clearInterval(t.intervalId);
                         t.intervalId = null;
-                        btnEl.textContent = "▶ Riprendi";
+                        btnEl.textContent = "▶";
                         return;
                     }}
 
@@ -842,7 +637,7 @@ def render_timer_esercizio(sec_serie, label_serie, sec_recupero, label_recupero)
                     }}
 
                     t.endTime = Date.now() + t.remaining * 1000;
-                    btnEl.textContent = "⏸ Pausa";
+                    btnEl.textContent = "⏸";
 
                     t.intervalId = setInterval(() => {{
                         t.remaining = (t.endTime - Date.now()) / 1000;
@@ -852,7 +647,7 @@ def render_timer_esercizio(sec_serie, label_serie, sec_recupero, label_recupero)
                             t.intervalId = null;
                             updateUI(id);
                             displayEl.classList.add("done");
-                            btnEl.textContent = "▶ Riavvia";
+                            btnEl.textContent = "▶";
                             playBeep();
                         }} else {{
                             updateUI(id);
@@ -869,7 +664,7 @@ def render_timer_esercizio(sec_serie, label_serie, sec_recupero, label_recupero)
                     }}
                     t.remaining = t.total;
                     document.getElementById("display_" + id).classList.remove("done");
-                    document.getElementById("btn_" + id).textContent = "▶ Avvia";
+                    document.getElementById("btn_" + id).textContent = "▶";
                     updateUI(id);
                 }}
 
@@ -878,7 +673,7 @@ def render_timer_esercizio(sec_serie, label_serie, sec_recupero, label_recupero)
         </body>
         </html>
         """,
-        height=altezza_iframe,
+        height=76,
     )
 
 
@@ -1056,6 +851,8 @@ def cerca_immagine_esercizio(nome_esercizio):
 # ==========================================
 # PARSING DATI (DIVERSO PER FITNESS ED ENDURANCE)
 # ==========================================
+mappa_immagini_esercizi = {}
+
 if is_fitness:
     riga_header = -1
     idx_es, idx_giorno = -1, -1
@@ -1743,6 +1540,7 @@ def render_sezione_allenamento():
         with st.form(key=f"form_fitness_{giorno_scelto}", clear_on_submit=False):
             esercizio_da_aggiungere = None
             esercizio_da_rimuovere = None
+            mappa_avatar = {}
 
             for idx_es, es_obj in enumerate(esercizi_assegnati):
                 es = es_obj["nome"]
@@ -1773,16 +1571,14 @@ def render_sezione_allenamento():
                 else:
                     titolo_expander = f"{es} — {testo_titolo}"
 
+                img_url = cerca_immagine_esercizio(es)
+                if img_url:
+                    mappa_avatar[f"{es} — {testo_titolo}"] = img_url
+
                 with st.expander(titolo_expander, expanded=tieni_aperto):
-                    img_url = cerca_immagine_esercizio(es)
-                    if img_url:
+                    if not img_url:
                         st.markdown(
-                            f'<div class="hevy-media-box"><img src="{img_url}" width="175"></div>',
-                            unsafe_allow_html=True,
-                        )
-                    else:
-                        st.markdown(
-                            f"<div style='text-align:center;margin:8px 0 12px 0;'><a href='https://www.youtube.com/results?search_query=tutorial+esecuzione+{es.replace(' ', '+')}' target='_blank' style='text-decoration:none;font-size:13.5px;font-weight:bold;color:#2997ff;'>🎥 Guarda Tutorial Esecuzione</a></div>",
+                            f"<div style='text-align:center;margin:4px 0 10px 0;'><a href='https://www.youtube.com/results?search_query=tutorial+esecuzione+{es.replace(' ', '+')}' target='_blank' style='text-decoration:none;font-size:13.5px;font-weight:bold;color:#2997ff;'>🎥 Guarda Tutorial Esecuzione</a></div>",
                             unsafe_allow_html=True,
                         )
 
@@ -1908,6 +1704,58 @@ def render_sezione_allenamento():
                 tipo="primary",
                 full_width=True,
             )
+
+        # Inietta le immagini tonde dentro le barre degli expander
+        avatar_json = json.dumps(mappa_avatar)
+        components.html(
+            f"""
+            <script>
+            (function() {{
+                const parentDoc = window.parent.document;
+                const avatarMap = {avatar_json};
+
+                function aggiornaAvatarBarre() {{
+                    const summaries = parentDoc.querySelectorAll('div[data-testid="stExpander"] summary');
+                    summaries.forEach(summary => {{
+                        const text = (summary.innerText || "").trim();
+                        let matchedUrl = null;
+                        for (const [prefix, url] of Object.entries(avatarMap)) {{
+                            if (text.startsWith(prefix)) {{
+                                matchedUrl = url;
+                                break;
+                            }}
+                        }}
+                        let existing = summary.querySelector("img.hevy-summary-avatar");
+                        if (matchedUrl) {{
+                            if (!existing) {{
+                                const img = parentDoc.createElement("img");
+                                img.className = "hevy-summary-avatar";
+                                img.src = matchedUrl;
+                                const pEl = summary.querySelector("p");
+                                if (pEl && pEl.parentElement) {{
+                                    pEl.parentElement.style.display = "flex";
+                                    pEl.parentElement.style.alignItems = "center";
+                                    pEl.parentElement.insertBefore(img, pEl);
+                                }} else {{
+                                    summary.insertBefore(img, summary.firstChild);
+                                }}
+                            }} else if (existing.src !== matchedUrl) {{
+                                existing.src = matchedUrl;
+                            }}
+                        }} else if (existing) {{
+                            existing.remove();
+                        }}
+                    }});
+                }}
+
+                aggiornaAvatarBarre();
+                [100, 350, 800].forEach(d => setTimeout(aggiornaAvatarBarre, d));
+            }})();
+            </script>
+            """,
+            height=0,
+            width=0,
+        )
 
         if esercizio_da_aggiungere is not None:
             es = esercizio_da_aggiungere
@@ -2123,3 +1971,220 @@ def render_sezione_allenamento():
 
 with tab_workout:
     render_sezione_allenamento()
+
+# --- SCRIPT PER ICONA HOME SCREEN, DARK VIEWPORT SU iOS E TRASLAZIONE CAMPO SOPRA TASTIERA ---
+components.html(
+    """
+    <script>
+    (function() {
+        const parentWin = window.parent;
+        const parentDoc = parentWin.document;
+
+        function impostaIconaApp(doc) {
+            if (!doc || doc.__endufitIconApplied) return;
+            doc.__endufitIconApplied = true;
+            try {
+                const canvas = doc.createElement("canvas");
+                canvas.width = 512;
+                canvas.height = 512;
+                const ctx = canvas.getContext("2d");
+
+                ctx.fillStyle = "#10283E";
+                ctx.fillRect(0, 0, 512, 512);
+
+                ctx.strokeStyle = "#F5D000";
+                ctx.lineWidth = 22;
+                ctx.lineCap = "butt";
+
+                ctx.beginPath();
+                ctx.moveTo(240, 98);
+                ctx.quadraticCurveTo(185, 98, 138, 126);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(240, 88);
+                ctx.lineTo(240, 424);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(144, 215);
+                ctx.lineTo(240, 215);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(240, 414);
+                ctx.quadraticCurveTo(185, 414, 138, 386);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(272, 98);
+                ctx.quadraticCurveTo(327, 98, 374, 126);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(272, 88);
+                ctx.lineTo(272, 422);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(272, 308);
+                ctx.lineTo(364, 308);
+                ctx.stroke();
+
+                const iconUrl = canvas.toDataURL("image/png");
+                doc.querySelectorAll('link[rel="shortcut icon"], link[rel="icon"], link[rel="apple-touch-icon"]').forEach(el => el.remove());
+
+                const appleTouchIcon = doc.createElement("link");
+                appleTouchIcon.rel = "apple-touch-icon";
+                appleTouchIcon.href = iconUrl;
+                doc.head.appendChild(appleTouchIcon);
+
+                const favicon = doc.createElement("link");
+                favicon.rel = "icon";
+                favicon.type = "image/png";
+                favicon.href = iconUrl;
+                doc.head.appendChild(favicon);
+            } catch (e) {}
+        }
+
+        function forzaSfondoScuroDocumento(doc) {
+            if (!doc) return;
+            try {
+                doc.documentElement.style.setProperty("background-color", "#050A18", "important");
+                doc.documentElement.style.setProperty("color-scheme", "dark", "important");
+                if (doc.body) {
+                    doc.body.style.setProperty("background-color", "#050A18", "important");
+                    doc.body.style.setProperty("color-scheme", "dark", "important");
+                }
+                let metaTheme = doc.querySelector('meta[name="theme-color"]');
+                if (!metaTheme) {
+                    metaTheme = doc.createElement("meta");
+                    metaTheme.name = "theme-color";
+                    doc.head.appendChild(metaTheme);
+                }
+                metaTheme.content = "#050A18";
+
+                let metaScheme = doc.querySelector('meta[name="color-scheme"]');
+                if (!metaScheme) {
+                    metaScheme = doc.createElement("meta");
+                    metaScheme.name = "color-scheme";
+                    doc.head.appendChild(metaScheme);
+                }
+                metaScheme.content = "dark";
+            } catch (e) {}
+        }
+
+        forzaSfondoScuroDocumento(parentDoc);
+        impostaIconaApp(parentDoc);
+        try {
+            if (parentWin.top && parentWin.top.document) {
+                forzaSfondoScuroDocumento(parentWin.top.document);
+                impostaIconaApp(parentWin.top.document);
+            }
+        } catch (e) {}
+
+        if (parentWin.__endufitKeyboardScrollV3) return;
+        parentWin.__endufitKeyboardScrollV3 = true;
+
+        function getAncestors(el) {
+            const list = [];
+            let curr = el ? el.parentElement : null;
+            while (curr) {
+                list.push(curr);
+                curr = curr.parentElement;
+            }
+            return list;
+        }
+
+        function portaCampoInAlto(el) {
+            if (!el) return;
+            const tag = el.tagName;
+            if (tag !== "INPUT" && tag !== "TEXTAREA") return;
+
+            if (parentWin.scrollY !== 0) {
+                parentWin.scrollTo(0, 0);
+            }
+
+            const widgetBox =
+                el.closest('[data-testid="stHorizontalBlock"]') ||
+                el.closest('[data-testid="stNumberInput"]') ||
+                el.closest('[data-testid="stTextArea"]') ||
+                el.closest('[data-baseweb="input"]') ||
+                el;
+
+            const vv = parentWin.visualViewport;
+            const vvTop = vv ? vv.offsetTop : 0;
+            const rect = widgetBox.getBoundingClientRect();
+
+            const targetTop = vvTop + 65;
+            const delta = rect.top - targetTop;
+
+            if (Math.abs(delta) < 4) return;
+
+            let remaining = delta;
+            const candidates = [
+                ...getAncestors(widgetBox),
+                parentDoc.querySelector('section[data-testid="stMain"]'),
+                parentDoc.querySelector('[data-testid="stAppViewContainer"]'),
+                parentDoc.querySelector('.stApp'),
+                parentDoc.scrollingElement || parentDoc.documentElement,
+                parentDoc.body
+            ];
+
+            const seen = new Set();
+            for (const scroller of candidates) {
+                if (!scroller || seen.has(scroller)) continue;
+                seen.add(scroller);
+
+                const maxScroll = scroller.scrollHeight - scroller.clientHeight;
+                if (maxScroll > 5) {
+                    const before = scroller.scrollTop;
+                    scroller.scrollTop = Math.max(0, Math.min(maxScroll, before + remaining));
+                    const moved = scroller.scrollTop - before;
+                    remaining -= moved;
+                    if (Math.abs(remaining) < 2) break;
+                }
+            }
+        }
+
+        function schedulaSpostamento(target) {
+            if (!target || (target.tagName !== "INPUT" && target.tagName !== "TEXTAREA")) return;
+            [50, 180, 350, 550].forEach(delay => {
+                setTimeout(() => {
+                    if (parentDoc.activeElement === target) {
+                        portaCampoInAlto(target);
+                    }
+                }, delay);
+            });
+        }
+
+        parentDoc.addEventListener("focusin", function(e) {
+            schedulaSpostamento(e.target);
+        }, true);
+
+        parentDoc.addEventListener("click", function(e) {
+            const inp = e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")
+                ? e.target
+                : (e.target && e.target.closest ? e.target.closest("input, textarea") : null);
+            if (inp) schedulaSpostamento(inp);
+        }, true);
+
+        if (parentWin.visualViewport) {
+            const onViewportChange = () => {
+                if (parentWin.scrollY !== 0) {
+                    parentWin.scrollTo(0, 0);
+                }
+                const active = parentDoc.activeElement;
+                if (active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA")) {
+                    portaCampoInAlto(active);
+                }
+            };
+            parentWin.visualViewport.addEventListener("resize", onViewportChange);
+            parentWin.visualViewport.addEventListener("scroll", onViewportChange);
+        }
+    })();
+    </script>
+    """,
+    height=0,
+    width=0,
+)
