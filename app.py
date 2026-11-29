@@ -21,7 +21,7 @@ st.set_page_config(
 # 2. INIZIALIZZA IL CONTROLLER DEI COOKIE
 controller = CookieController()
 
-# --- TEMA ENDUFIT + LAYOUT TABELLARE STILE HEVY ---
+# --- TEMA ENDUFIT PREMIUM + TABELLA 3 COLONNE & TIMER RECUPERO ---
 st.markdown(
     """
     <style>
@@ -38,7 +38,7 @@ st.markdown(
             background-color: #050A18 !important;
         }
 
-        /* Nasconde il contenitore dell'iframe JS per evitare spazi extra */
+        /* Nasconde solo l'iframe JS di servizio (height="0"), lasciando visibili i timer */
         iframe[height="0"],
         div[data-testid="stElementContainer"]:has(iframe[height="0"]) {
             display: none !important;
@@ -62,66 +62,68 @@ st.markdown(
             color: #ffffff !important;
         }
 
-        /* --- STILE HEVY: RIGHE SERIE COMPATTE E ORIZZONTALI ANCHE SU MOBILE --- */
+        /* --- CARD MEDIA ESERCIZIO --- */
+        .hevy-media-box {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 6px auto 14px auto;
+            padding: 8px;
+            width: fit-content;
+            background: linear-gradient(145deg, rgba(255,255,255,0.07), rgba(255,255,255,0.02));
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+        }
+        .hevy-media-box img {
+            border-radius: 11px;
+            display: block;
+        }
+
+        /* --- TABELLA SERIE 3 COLONNE (SET | RIP | KG/MIN/SEC) --- */
         div[data-testid="stExpander"] div[data-testid="stHorizontalBlock"] {
             display: flex !important;
             flex-direction: row !important;
             flex-wrap: nowrap !important;
             align-items: center !important;
-            gap: 6px !important;
-            margin-bottom: 4px !important;
+            gap: 10px !important;
+            margin-bottom: 6px !important;
         }
 
         div[data-testid="stExpander"] div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
             min-width: 0 !important;
         }
 
-        /* Riduce lo spazio verticale interno delle celle nella tabella serie */
         div[data-testid="stExpander"] div[data-testid="stVerticalBlock"] {
-            gap: 0.35rem !important;
+            gap: 0.4rem !important;
         }
 
-        /* Intestazione colonne stile Hevy (SET | PREC. | RIP | KG) */
+        /* Intestazione colonne */
         .hevy-col-hdr {
             font-size: 11px !important;
             font-weight: 800 !important;
-            letter-spacing: 0.8px !important;
+            letter-spacing: 1px !important;
             text-transform: uppercase !important;
-            color: rgba(255, 255, 255, 0.5) !important;
+            color: rgba(255, 255, 255, 0.55) !important;
             text-align: center !important;
-            padding: 4px 0 6px 0 !important;
+            padding: 6px 0 8px 0 !important;
             border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+            margin-bottom: 2px !important;
         }
 
-        /* Badge numero serie stile Hevy */
+        /* Badge numero serie premium */
         .hevy-set-badge {
             display: flex;
             align-items: center;
             justify-content: center;
-            height: 40px;
-            border-radius: 9px;
-            background: rgba(41, 151, 255, 0.14);
-            border: 1px solid rgba(41, 151, 255, 0.32);
+            height: 44px;
+            border-radius: 12px;
+            background: linear-gradient(145deg, rgba(41, 151, 255, 0.22), rgba(16, 40, 62, 0.55));
+            border: 1px solid rgba(41, 151, 255, 0.42);
             color: #ffffff !important;
             font-weight: 800;
-            font-size: 15px;
-        }
-
-        /* Cella storico precedente stile Hevy */
-        .hevy-prev-cell {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            height: 40px;
-            padding: 0 4px;
-            border-radius: 9px;
-            background: rgba(255, 255, 255, 0.03);
-            color: rgba(255, 255, 255, 0.55) !important;
-            font-size: 12.5px;
-            font-weight: 600;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
+            font-size: 16px;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
         }
 
         /* CONTENITORI CAMPI DI INPUT, TEXTAREA E TENDINE */
@@ -131,18 +133,19 @@ st.markdown(
         div[data-baseweb="select"] > div,
         div[data-baseweb="textarea"],
         div[data-baseweb="textarea"] > div {
-            background-color: #111b33 !important;
-            border: 1.5px solid rgba(255, 255, 255, 0.18) !important;
-            border-radius: 9px !important;
+            background-color: #101a30 !important;
+            border: 1.5px solid rgba(255, 255, 255, 0.16) !important;
+            border-radius: 12px !important;
             color: #ffffff !important;
             transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease !important;
         }
 
-        /* Altezza compatta per i number_input dentro le card esercizio */
+        /* Altezza ergonomica per i number_input dentro le card esercizio */
         div[data-testid="stExpander"] div[data-baseweb="input"],
         div[data-testid="stExpander"] div[data-baseweb="base-input"] {
-            height: 40px !important;
-            min-height: 40px !important;
+            height: 44px !important;
+            min-height: 44px !important;
+            background: linear-gradient(180deg, #121e38 0%, #0d162b 100%) !important;
         }
 
         /* EVIDENZIAZIONE CHIARA DEL CAMPO MENTRE LO STAI COMPILANDO */
@@ -152,9 +155,9 @@ st.markdown(
         div[data-baseweb="select"] > div:focus-within,
         div[data-baseweb="textarea"]:focus-within,
         div[data-baseweb="textarea"] > div:focus-within {
-            background-color: #172544 !important;
+            background-color: #162647 !important;
             border-color: #2997ff !important;
-            box-shadow: 0 0 0 2.5px rgba(41, 151, 255, 0.35) !important;
+            box-shadow: 0 0 0 3px rgba(41, 151, 255, 0.3) !important;
         }
 
         /* TESTO E CURSORE BIANCHI SU TUTTI GLI INPUT + ANTI-ZOOM MOBILE */
@@ -165,19 +168,19 @@ st.markdown(
         div[data-testid="stTextArea"] textarea {
             color: #ffffff !important;
             -webkit-text-fill-color: #ffffff !important;
-            caret-color: #2997ff !important;
-            font-size: 16px !important;
+            caret-color: #F5D000 !important;
+            font-size: 17px !important;
             font-weight: 700 !important;
             background-color: transparent !important;
         }
 
-        /* Input numerici centrati stile Hevy */
+        /* Input numerici centrati */
         div[data-testid="stExpander"] div[data-testid="stNumberInput"] input {
             text-align: center !important;
-            padding: 0 4px !important;
+            padding: 0 6px !important;
         }
 
-        /* Nasconde i pulsantini -/+ dentro le righe compatte per lasciare spazio ai numeri su mobile */
+        /* Nasconde i pulsantini -/+ dentro le righe compatte */
         div[data-testid="stExpander"] button[data-testid="stNumberInputStepDown"],
         div[data-testid="stExpander"] button[data-testid="stNumberInputStepUp"] {
             display: none !important;
@@ -205,8 +208,7 @@ st.markdown(
 
         /* Linee orizzontali */
         hr {
-            border-bottom: 1px solid #ffffff !important;
-            opacity: 0.2 !important;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.14) !important;
             margin: 1.5em 0 !important;
         }
 
@@ -218,9 +220,9 @@ st.markdown(
 
         /* Banner Installazione Blu & Giallo ENDUFIT */
         .pwa-banner {
-            background: linear-gradient(135deg, rgba(16, 40, 62, 0.92), rgba(11, 28, 46, 0.85));
+            background: linear-gradient(135deg, rgba(16, 40, 62, 0.94), rgba(11, 28, 46, 0.88));
             backdrop-filter: blur(12px);
-            border: 1px solid rgba(245, 208, 0, 0.3);
+            border: 1px solid rgba(245, 208, 0, 0.32);
             color: #ffffff !important;
             padding: 16px;
             border-radius: 16px;
@@ -230,7 +232,7 @@ st.markdown(
             text-align: center;
             border-left: 4px solid #2997ff;
             border-right: 4px solid #F5D000;
-            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.3);
         }
         .pwa-banner .hl-blue {
             color: #4db2ff !important;
@@ -245,25 +247,26 @@ st.markdown(
         div.stButton > button[kind="primary"],
         div[data-testid="stFormSubmitButton"] > button[kind="primary"],
         div[data-testid="stFormSubmitButton"] > button[kind="primaryFormSubmit"] {
-            background: linear-gradient(to right, #e63946, #b01e28) !important;
+            background: linear-gradient(135deg, #e63946 0%, #b01e28 100%) !important;
             color: white !important;
             border: none !important;
             border-radius: 50px !important;
-            font-weight: bold !important;
-            box-shadow: 0 4px 15px rgba(230, 57, 70, 0.3) !important;
+            font-weight: 800 !important;
+            letter-spacing: 0.3px !important;
+            box-shadow: 0 6px 20px rgba(230, 57, 70, 0.35) !important;
         }
 
         /* Pulsante Secondario (+ Aggiungi Serie / - Rimuovi Serie) */
         button[kind="secondary"],
         div[data-testid="stFormSubmitButton"] button:not([kind="primaryFormSubmit"]):not([kind="primary"]),
         div.stButton > button:not([kind="primary"]) {
-            background-color: rgba(41, 151, 255, 0.16) !important;
-            border: 1px solid rgba(41, 151, 255, 0.45) !important;
-            color: #60b5ff !important;
+            background: linear-gradient(145deg, rgba(41, 151, 255, 0.18), rgba(41, 151, 255, 0.08)) !important;
+            border: 1px solid rgba(41, 151, 255, 0.42) !important;
+            color: #7cc2ff !important;
             border-radius: 12px !important;
             font-weight: 700 !important;
             font-size: 13.5px !important;
-            min-height: 38px !important;
+            min-height: 40px !important;
             padding: 4px 10px !important;
             transition: all 0.2s ease !important;
         }
@@ -271,20 +274,22 @@ st.markdown(
         button[kind="secondary"]:hover,
         div[data-testid="stFormSubmitButton"] button:not([kind="primaryFormSubmit"]):not([kind="primary"]):hover,
         div.stButton > button:not([kind="primary"]):hover {
-            background-color: rgba(41, 151, 255, 0.28) !important;
+            background: rgba(41, 151, 255, 0.28) !important;
             color: #ffffff !important;
         }
 
-        /* Card Esercizio stile Hevy */
+        /* Card Esercizio stile Premium */
         div[data-testid="stExpander"] {
-            background-color: #0b1326 !important;
-            border: 1px solid rgba(255, 255, 255, 0.1) !important;
-            border-radius: 16px !important;
-            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25) !important;
+            background: linear-gradient(180deg, #0d172e 0%, #091021 100%) !important;
+            border: 1px solid rgba(41, 151, 255, 0.2) !important;
+            border-left: 3.5px solid #2997ff !important;
+            border-radius: 18px !important;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35) !important;
+            overflow: hidden !important;
         }
         div[data-testid="stExpander"] summary {
-            background-color: transparent !important;
-            padding: 12px 14px !important;
+            background-color: rgba(255, 255, 255, 0.015) !important;
+            padding: 14px 16px !important;
         }
         div[data-testid="stExpander"] summary p {
             color: #ffffff !important;
@@ -292,10 +297,10 @@ st.markdown(
             font-size: 15.5px !important;
             letter-spacing: 0.2px !important;
             white-space: pre-line !important;
-            line-height: 1.5 !important;
+            line-height: 1.55 !important;
         }
         div[data-testid="stExpander"] summary span[data-testid="stIconMaterial"] {
-            color: #2997ff !important;
+            color: #F5D000 !important;
         }
 
         /* Tabs */
@@ -307,7 +312,7 @@ st.markdown(
             color: #2997ff !important;
         }
         div[data-baseweb="tab-highlight"] {
-            background-color: #2997ff !important;
+            background-color: #F5D000 !important;
         }
 
         @media all and (display-mode: standalone) {
@@ -559,6 +564,248 @@ components.html(
     height=0,
     width=0,
 )
+
+
+# --- HELPER PARSING DURATA RECUPERO DEL COACH (IN SECONDI) ---
+def parsa_recupero_secondi(recupero_str):
+    if not recupero_str:
+        return 60
+    s = str(recupero_str).strip().lower()
+    if s in ["", "n/d", "nan", "?", "-"]:
+        return 60
+
+    # Formato 1'30" oppure 1:30
+    m_min_sec = re.search(r"(\d+)\s*(?:'|min|:)\s*(\d+)", s)
+    if m_min_sec:
+        return max(5, int(m_min_sec.group(1)) * 60 + int(m_min_sec.group(2)))
+
+    # Solo minuti: es. 2' oppure 2 min
+    m_min = re.search(r"(\d+)\s*(?:'(?!')|min)", s)
+    if m_min:
+        return max(5, int(m_min.group(1)) * 60)
+
+    # Solo secondi: es. 15" oppure 90s oppure 45 sec
+    m_sec = re.search(r'(\d+)\s*(?:""|"|s|sec)?', s)
+    if m_sec:
+        val = int(m_sec.group(1))
+        return max(5, val)
+
+    return 60
+
+
+def render_timer_recupero(secondi_totali, etichetta_coach):
+    label_rec = (
+        str(etichetta_coach).strip()
+        if str(etichetta_coach).strip() not in ["", "N/D", "nan", "?"]
+        else f'{secondi_totali}"'
+    )
+    components.html(
+        f"""
+        <!DOCTYPE html>
+        <html>
+        <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <style>
+            * {{ box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }}
+            body {{ background: transparent; overflow: hidden; padding: 2px 0; }}
+            .timer-card {{
+                background: linear-gradient(135deg, rgba(16, 40, 62, 0.85), rgba(11, 22, 44, 0.95));
+                border: 1px solid rgba(41, 151, 255, 0.35);
+                border-radius: 14px;
+                padding: 10px 14px;
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+            }}
+            .timer-top {{
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+            }}
+            .timer-info {{
+                display: flex;
+                flex-direction: column;
+                gap: 2px;
+            }}
+            .timer-tag {{
+                font-size: 10px;
+                font-weight: 800;
+                letter-spacing: 0.9px;
+                text-transform: uppercase;
+                color: #7cc2ff;
+            }}
+            .timer-digits {{
+                font-size: 24px;
+                font-weight: 800;
+                font-variant-numeric: tabular-nums;
+                color: #ffffff;
+                line-height: 1.1;
+            }}
+            .timer-digits.running {{ color: #F5D000; }}
+            .timer-digits.done {{ color: #10b981; }}
+            .timer-actions {{
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }}
+            button {{
+                border: none;
+                border-radius: 10px;
+                font-weight: 700;
+                font-size: 13px;
+                cursor: pointer;
+                padding: 8px 13px;
+                transition: transform 0.1s ease, opacity 0.2s ease;
+            }}
+            button:active {{ transform: scale(0.96); }}
+            .btn-start {{
+                background: linear-gradient(135deg, #2997ff, #1a75d1);
+                color: #ffffff;
+                box-shadow: 0 3px 10px rgba(41, 151, 255, 0.35);
+                min-width: 88px;
+            }}
+            .btn-start.active {{
+                background: linear-gradient(135deg, #F5D000, #d4b200);
+                color: #0b1326;
+                box-shadow: 0 3px 10px rgba(245, 208, 0, 0.35);
+            }}
+            .btn-reset {{
+                background: rgba(255, 255, 255, 0.08);
+                color: rgba(255, 255, 255, 0.8);
+                border: 1px solid rgba(255, 255, 255, 0.14);
+                padding: 8px 10px;
+            }}
+            .progress-track {{
+                width: 100%;
+                height: 5px;
+                background: rgba(255, 255, 255, 0.09);
+                border-radius: 99px;
+                overflow: hidden;
+            }}
+            .progress-fill {{
+                height: 100%;
+                width: 100%;
+                background: linear-gradient(90deg, #2997ff, #F5D000);
+                border-radius: 99px;
+                transition: width 0.25s linear;
+            }}
+        </style>
+        </head>
+        <body>
+            <div class="timer-card">
+                <div class="timer-top">
+                    <div class="timer-info">
+                        <span class="timer-tag">⏱ Recupero ({label_rec})</span>
+                        <span id="display" class="timer-digits">00:00</span>
+                    </div>
+                    <div class="timer-actions">
+                        <button id="btnToggle" class="btn-start" onclick="toggleTimer()">▶ Avvia</button>
+                        <button class="btn-reset" onclick="resetTimer()" title="Azzera">↺</button>
+                    </div>
+                </div>
+                <div class="progress-track">
+                    <div id="bar" class="progress-fill"></div>
+                </div>
+            </div>
+
+            <script>
+                const totalSeconds = {int(secondi_totali)};
+                let remaining = totalSeconds;
+                let intervalId = null;
+                let endTime = null;
+
+                const displayEl = document.getElementById("display");
+                const btnEl = document.getElementById("btnToggle");
+                const barEl = document.getElementById("bar");
+
+                function formatTime(sec) {{
+                    const s = Math.max(0, Math.ceil(sec));
+                    const m = Math.floor(s / 60);
+                    const r = s % 60;
+                    return String(m).padStart(2, "0") + ":" + String(r).padStart(2, "0");
+                }}
+
+                function playBeep() {{
+                    try {{
+                        if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+                        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        osc.type = "sine";
+                        osc.frequency.setValueAtTime(880, ctx.currentTime);
+                        gain.gain.setValueAtTime(0.18, ctx.currentTime);
+                        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        osc.start();
+                        osc.stop(ctx.currentTime + 0.45);
+                    }} catch (e) {{}}
+                }}
+
+                function updateUI() {{
+                    displayEl.textContent = formatTime(remaining);
+                    const pct = totalSeconds > 0 ? Math.max(0, Math.min(100, (remaining / totalSeconds) * 100)) : 0;
+                    barEl.style.width = pct + "%";
+                }}
+
+                function toggleTimer() {{
+                    if (intervalId) {{
+                        clearInterval(intervalId);
+                        intervalId = null;
+                        btnEl.textContent = "▶ Riprendi";
+                        btnEl.classList.remove("active");
+                        displayEl.classList.remove("running");
+                        return;
+                    }}
+
+                    if (remaining <= 0) {{
+                        remaining = totalSeconds;
+                        displayEl.classList.remove("done");
+                    }}
+
+                    endTime = Date.now() + remaining * 1000;
+                    btnEl.textContent = "⏸ Pausa";
+                    btnEl.classList.add("active");
+                    displayEl.classList.add("running");
+
+                    intervalId = setInterval(() => {{
+                        remaining = (endTime - Date.now()) / 1000;
+                        if (remaining <= 0) {{
+                            remaining = 0;
+                            clearInterval(intervalId);
+                            intervalId = null;
+                            updateUI();
+                            displayEl.classList.remove("running");
+                            displayEl.classList.add("done");
+                            btnEl.textContent = "▶ Riavvia";
+                            btnEl.classList.remove("active");
+                            playBeep();
+                        }} else {{
+                            updateUI();
+                        }}
+                    }}, 200);
+                }}
+
+                function resetTimer() {{
+                    if (intervalId) {{
+                        clearInterval(intervalId);
+                        intervalId = null;
+                    }}
+                    remaining = totalSeconds;
+                    displayEl.classList.remove("running", "done");
+                    btnEl.textContent = "▶ Avvia";
+                    btnEl.classList.remove("active");
+                    updateUI();
+                }}
+
+                updateUI();
+            </script>
+        </body>
+        </html>
+        """,
+        height=84,
+    )
 
 
 # --- 1. AUTENTICAZIONE GOOGLE (IN CACHE) ---
@@ -864,39 +1111,6 @@ if is_fitness:
         df_storico = pd.DataFrame(dati_storico_puliti, columns=header_storico)
     else:
         df_storico = pd.DataFrame()
-
-    # Ricava i valori dell'ultima sessione per ogni esercizio (colonna "PREC." stile Hevy)
-    storico_precedente = {}
-    if not df_storico.empty and "Esercizio" in df_storico.columns:
-        col_rip_st = next(
-            (c for c in df_storico.columns if "rip" in str(c).lower()), None
-        )
-        col_kg_st = next(
-            (c for c in df_storico.columns if "kg" in str(c).lower()), None
-        )
-        col_data_st = next(
-            (c for c in df_storico.columns if "data" in str(c).lower()), None
-        )
-        for es_name, grp in df_storico.groupby("Esercizio"):
-            es_key = str(es_name).strip().lower()
-            if col_data_st:
-                ultima_data = grp[col_data_st].iloc[-1]
-                ultime_righe = grp[grp[col_data_st] == ultima_data]
-            else:
-                ultime_righe = grp
-            lista_set = []
-            for _, row_s in ultime_righe.iterrows():
-                r_val = str(row_s[col_rip_st]).strip() if col_rip_st else ""
-                k_val = str(row_s[col_kg_st]).strip() if col_kg_st else ""
-                if r_val and k_val and k_val != "0":
-                    lista_set.append(f"{r_val} × {k_val}")
-                elif r_val:
-                    lista_set.append(f"{r_val} rip")
-                elif k_val:
-                    lista_set.append(k_val)
-                else:
-                    lista_set.append("—")
-            storico_precedente[es_key] = lista_set
 
     def ottieni_testo_titolo(
         es_nome, serie_coach, rip_coach, carico_coach, recupero_coach
@@ -1411,7 +1625,7 @@ def pulsante_form(label, key, tipo="secondary", full_width=True):
 
 
 # ==========================================
-# SEZIONE 2: SCHEDA DI ALLENAMENTO (ISOLATA CON FRAGMENT + FORM, LAYOUT STILE HEVY)
+# SEZIONE 2: SCHEDA DI ALLENAMENTO (ISOLATA CON FRAGMENT + FORM)
 # ==========================================
 @st.fragment
 def render_sezione_allenamento():
@@ -1489,14 +1703,18 @@ def render_sezione_allenamento():
                     img_url = cerca_immagine_esercizio(es)
                     if img_url:
                         st.markdown(
-                            f'<div style="display:flex;justify-content:center;margin-bottom:12px;margin-top:6px;"><img src="{img_url}" width="175" style="border-radius:12px;border:1px solid rgba(255,255,255,0.1);"></div>',
+                            f'<div class="hevy-media-box"><img src="{img_url}" width="175"></div>',
                             unsafe_allow_html=True,
                         )
                     else:
                         st.markdown(
-                            f"<div style='text-align:center;margin-bottom:12px;margin-top:6px;'><a href='https://www.youtube.com/results?search_query=tutorial+esecuzione+{es.replace(' ', '+')}' target='_blank' style='text-decoration:none;font-size:13.5px;font-weight:bold;color:#2997ff;'>🎥 Guarda Tutorial Esecuzione</a></div>",
+                            f"<div style='text-align:center;margin:8px 0 12px 0;'><a href='https://www.youtube.com/results?search_query=tutorial+esecuzione+{es.replace(' ', '+')}' target='_blank' style='text-decoration:none;font-size:13.5px;font-weight:bold;color:#2997ff;'>🎥 Guarda Tutorial Esecuzione</a></div>",
                             unsafe_allow_html=True,
                         )
+
+                    # Timer di recupero calibrato sulla durata impostata dal coach
+                    sec_recupero = parsa_recupero_secondi(recupero_coach)
+                    render_timer_recupero(sec_recupero, recupero_coach)
 
                     carico_vuoto = str(carico_coach).strip() in [
                         "",
@@ -1522,13 +1740,10 @@ def render_sezione_allenamento():
                             etichetta_col2 = "KG"
                             step_col2 = 0.5
 
-                    # Intestazione tabella compatta stile Hevy: SET | PREC. | RIP | KG
-                    h_set, h_prev, h_rip, h_kg = st.columns([0.9, 1.8, 1.5, 1.5])
+                    # Intestazione tabella 3 colonne: SET | RIP | KG/MIN/SEC
+                    h_set, h_rip, h_kg = st.columns([0.9, 2.0, 2.0])
                     h_set.markdown(
                         "<div class='hevy-col-hdr'>SET</div>", unsafe_allow_html=True
-                    )
-                    h_prev.markdown(
-                        "<div class='hevy-col-hdr'>PREC.</div>", unsafe_allow_html=True
                     )
                     h_rip.markdown(
                         "<div class='hevy-col-hdr'>RIP</div>", unsafe_allow_html=True
@@ -1538,29 +1753,17 @@ def render_sezione_allenamento():
                         unsafe_allow_html=True,
                     )
 
-                    lista_prec = storico_precedente.get(es.strip().lower(), [])
-
                     for i in range(st.session_state.contatore_serie[es]):
                         key_rip = f"inp_rip_{giorno_scelto}_{es}_{i}"
                         key_kg = f"inp_kg_{giorno_scelto}_{es}_{i}"
                         st.session_state.setdefault(key_rip, 0)
                         st.session_state.setdefault(key_kg, 0.0)
 
-                        val_prec = lista_prec[i] if i < len(lista_prec) else "—"
-
-                        col_set, col_prev, col_rip, col_kg = st.columns(
-                            [0.9, 1.8, 1.5, 1.5]
-                        )
+                        col_set, col_rip, col_kg = st.columns([0.9, 2.0, 2.0])
 
                         with col_set:
                             st.markdown(
                                 f"<div class='hevy-set-badge'>{i + 1}</div>",
-                                unsafe_allow_html=True,
-                            )
-
-                        with col_prev:
-                            st.markdown(
-                                f"<div class='hevy-prev-cell'>{val_prec}</div>",
                                 unsafe_allow_html=True,
                             )
 
@@ -1583,7 +1786,7 @@ def render_sezione_allenamento():
                             )
 
                     st.markdown(
-                        "<div style='margin-top: 8px;'></div>", unsafe_allow_html=True
+                        "<div style='margin-top: 10px;'></div>", unsafe_allow_html=True
                     )
                     btn_col1, btn_col2 = st.columns(2)
                     with btn_col1:
