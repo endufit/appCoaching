@@ -4,6 +4,7 @@ import datetime
 import inspect
 import re
 import unicodedata
+from urllib.parse import quote
 import gspread
 import pandas as pd
 import requests
@@ -22,7 +23,7 @@ st.set_page_config(
 # 2. INIZIALIZZA IL CONTROLLER DEI COOKIE
 controller = CookieController()
 
-# --- TEMA ENDUFIT PREMIUM + AVATAR TONDO IN BARRA (100% CSS NATIVO) & TIMER AFFIANCATI ---
+# --- TEMA ENDUFIT PREMIUM + BARRA ESERCIZIO CON CERCHIO IMMAGINE NATIVO ---
 st.markdown(
     """
     <style>
@@ -48,7 +49,7 @@ st.markdown(
             margin: 0 !important;
             padding: 0 !important;
         }
-        div[data-testid="stExpander"] iframe {
+        div[data-testid="stVerticalBlockBorderWrapper"] iframe {
             border: none !important;
             background: transparent !important;
             border-radius: 14px !important;
@@ -69,51 +70,67 @@ st.markdown(
             color: #ffffff !important;
         }
 
-        /* --- CERCHIO CON IMMAGINE ESERCIZIO ACCANTO AL TITOLO NELLA BARRA EXPANDER --- */
-        div[data-testid="stElementContainer"]:has(.es-avatar-hook) {
-            height: 12px !important;
-            min-height: 12px !important;
-            margin: 0 !important;
-            padding: 0 !important;
-            overflow: hidden !important;
+        /* --- CARD ESERCIZIO (CONTAINER CON BORDO) --- */
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.es-card-marker) {
+            background: linear-gradient(180deg, #0d172e 0%, #091021 100%) !important;
+            border: 1px solid rgba(41, 151, 255, 0.25) !important;
+            border-left: 3.5px solid #2997ff !important;
+            border-radius: 18px !important;
+            padding: 12px 14px !important;
+            margin-top: 12px !important;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35) !important;
         }
-        .es-avatar-hook {
+        .es-card-marker {
             display: none !important;
         }
 
-        /* Rende il cerchio direttamente su summary::before passando l'URL via CSS variable dal div precedente */
-        div[data-testid="stElementContainer"]:has(.es-avatar-hook) + div[data-testid="stElementContainer"] div[data-testid="stExpander"] summary::before {
-            content: "" !important;
-            display: inline-block !important;
-            width: 44px !important;
-            height: 44px !important;
-            min-width: 44px !important;
-            max-width: 44px !important;
-            border-radius: 50% !important;
-            background-color: #ffffff !important;
-            background-image: var(--es-avatar-url, none) !important;
-            background-size: cover !important;
-            background-position: center !important;
-            background-repeat: no-repeat !important;
-            border: 2px solid #2997ff !important;
-            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45) !important;
-            margin-right: 12px !important;
-            flex-shrink: 0 !important;
-            order: 1 !important;
+        /* Cerchio immagine esercizio nella barra */
+        .es-circle-avatar {
+            width: 48px;
+            height: 48px;
+            min-width: 48px;
+            border-radius: 50%;
+            object-fit: cover;
+            background-color: #ffffff;
+            border: 2px solid #2997ff;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+            display: block;
+            margin: 0 auto;
         }
 
-        div[data-testid="stElementContainer"]:has(.es-avatar-hook) + div[data-testid="stElementContainer"] div[data-testid="stExpander"] summary > span:first-child {
-            order: 0 !important;
-            margin-right: 10px !important;
+        /* Pulsante intestazione barra esercizio (si apre e chiude al tap) */
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.es-card-marker) div[data-testid="stHorizontalBlock"]:first-of-type {
+            display: flex !important;
+            flex-direction: row !important;
+            flex-wrap: nowrap !important;
+            align-items: center !important;
+            gap: 10px !important;
         }
-        div[data-testid="stElementContainer"]:has(.es-avatar-hook) + div[data-testid="stElementContainer"] div[data-testid="stExpander"] summary > span:last-child {
-            order: 2 !important;
-            flex: 1 1 auto !important;
-            min-width: 0 !important;
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.es-card-marker) div[data-testid="stHorizontalBlock"]:first-of-type button {
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+            padding: 2px 4px !important;
+            min-height: 48px !important;
+            justify-content: flex-start !important;
+            text-align: left !important;
+            width: 100% !important;
+        }
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.es-card-marker) div[data-testid="stHorizontalBlock"]:first-of-type button:hover {
+            background: rgba(41, 151, 255, 0.08) !important;
+        }
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.es-card-marker) div[data-testid="stHorizontalBlock"]:first-of-type button p {
+            color: #ffffff !important;
+            font-weight: 700 !important;
+            font-size: 15px !important;
+            line-height: 1.45 !important;
+            white-space: pre-line !important;
+            text-align: left !important;
+            margin: 0 !important;
         }
 
         /* --- TABELLA SERIE 3 COLONNE PERFETTAMENTE ALLINEATE (SET | RIP | KG/MIN/SEC) --- */
-        div[data-testid="stExpander"] div[data-testid="stHorizontalBlock"] {
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.es-card-marker) div[data-testid="stHorizontalBlock"] {
             display: flex !important;
             flex-direction: row !important;
             flex-wrap: nowrap !important;
@@ -123,7 +140,7 @@ st.markdown(
             padding: 0 !important;
         }
 
-        div[data-testid="stExpander"] div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.es-card-marker) div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
             min-width: 0 !important;
             display: flex !important;
             flex-direction: column !important;
@@ -131,17 +148,13 @@ st.markdown(
             padding: 0 !important;
         }
 
-        div[data-testid="stExpander"] div[data-testid="stHorizontalBlock"] div[data-testid="stElementContainer"],
-        div[data-testid="stExpander"] div[data-testid="stHorizontalBlock"] div[data-testid="stMarkdown"],
-        div[data-testid="stExpander"] div[data-testid="stHorizontalBlock"] div[data-testid="stMarkdownContainer"],
-        div[data-testid="stExpander"] div[data-testid="stHorizontalBlock"] div[data-testid="stNumberInput"] {
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.es-card-marker) div[data-testid="stHorizontalBlock"] div[data-testid="stElementContainer"],
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.es-card-marker) div[data-testid="stHorizontalBlock"] div[data-testid="stMarkdown"],
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.es-card-marker) div[data-testid="stHorizontalBlock"] div[data-testid="stMarkdownContainer"],
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.es-card-marker) div[data-testid="stHorizontalBlock"] div[data-testid="stNumberInput"] {
             margin: 0 !important;
             padding: 0 !important;
             width: 100% !important;
-        }
-
-        div[data-testid="stExpander"] div[data-testid="stVerticalBlock"] {
-            gap: 0.35rem !important;
         }
 
         /* Intestazione colonne */
@@ -194,8 +207,8 @@ st.markdown(
         }
 
         /* Altezza esatta 44px per i number_input dentro le card esercizio */
-        div[data-testid="stExpander"] div[data-baseweb="input"],
-        div[data-testid="stExpander"] div[data-baseweb="base-input"] {
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.es-card-marker) div[data-baseweb="input"],
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.es-card-marker) div[data-baseweb="base-input"] {
             height: 44px !important;
             min-height: 44px !important;
             max-height: 44px !important;
@@ -204,7 +217,7 @@ st.markdown(
             padding: 0 !important;
             background: linear-gradient(180deg, #121e38 0%, #0d162b 100%) !important;
         }
-        div[data-testid="stExpander"] div[data-baseweb="input"] > div {
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.es-card-marker) div[data-baseweb="input"] > div {
             border: none !important;
             height: 100% !important;
             background: transparent !important;
@@ -237,7 +250,7 @@ st.markdown(
         }
 
         /* Input numerici centrati */
-        div[data-testid="stExpander"] div[data-testid="stNumberInput"] input {
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.es-card-marker) div[data-testid="stNumberInput"] input {
             text-align: center !important;
             padding: 0 6px !important;
             height: 41px !important;
@@ -245,8 +258,8 @@ st.markdown(
         }
 
         /* Nasconde i pulsantini -/+ dentro le righe compatte */
-        div[data-testid="stExpander"] button[data-testid="stNumberInputStepDown"],
-        div[data-testid="stExpander"] button[data-testid="stNumberInputStepUp"] {
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.es-card-marker) button[data-testid="stNumberInputStepDown"],
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.es-card-marker) button[data-testid="stNumberInputStepUp"] {
             display: none !important;
         }
 
@@ -340,34 +353,6 @@ st.markdown(
         div.stButton > button:not([kind="primary"]):hover {
             background: rgba(41, 151, 255, 0.28) !important;
             color: #ffffff !important;
-        }
-
-        /* Card Esercizio stile Premium */
-        div[data-testid="stExpander"] {
-            background: linear-gradient(180deg, #0d172e 0%, #091021 100%) !important;
-            border: 1px solid rgba(41, 151, 255, 0.2) !important;
-            border-left: 3.5px solid #2997ff !important;
-            border-radius: 18px !important;
-            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35) !important;
-            overflow: hidden !important;
-        }
-        div[data-testid="stExpander"] summary {
-            background-color: rgba(255, 255, 255, 0.015) !important;
-            padding: 12px 14px !important;
-            display: flex !important;
-            align-items: center !important;
-        }
-        div[data-testid="stExpander"] summary p {
-            color: #ffffff !important;
-            font-weight: 700 !important;
-            font-size: 15px !important;
-            letter-spacing: 0.2px !important;
-            white-space: pre-line !important;
-            line-height: 1.5 !important;
-            margin: 0 !important;
-        }
-        div[data-testid="stExpander"] summary span[data-testid="stIconMaterial"] {
-            color: #F5D000 !important;
         }
 
         /* Tabs */
@@ -852,7 +837,6 @@ def normalizza_testo_ricerca(testo):
     return re.sub(r"\s+", " ", s).strip()
 
 
-# Mappa completa italiano/errori comuni -> query inglese esatta per Free Exercise DB
 DIZIONARIO_ITA_ENG = [
     # Cardio & Bici
     ("cyclette", "bicycling stationary"),
@@ -998,18 +982,15 @@ def cerca_immagine_esercizio(nome_esercizio):
     norm = normalizza_testo_ricerca(nome_esercizio)
     query_en = norm
 
-    # 1. Traduzione mirata italiano -> inglese (ordinata per lunghezza chiave decrescente)
     for ita, eng in sorted(DIZIONARIO_ITA_ENG, key=lambda x: len(x[0]), reverse=True):
         if ita in norm:
             query_en = eng
             break
 
-    # 2. Match diretto sul nome esatto nel dataset Free Exercise DB
     for item in libreria:
         if item["name"] == query_en:
             return item["url"]
 
-    # 3. Scoring per token condivisi
     tokens_query = set(re.findall(r"[a-z0-9]+", query_en)) - {
         "con",
         "di",
@@ -1064,10 +1045,9 @@ def crea_data_uri_fallback_svg(nome_esercizio):
     svg = (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="88" height="88" viewBox="0 0 88 88">'
         f'<rect width="88" height="88" fill="#10283E"/>'
-        f'<text x="44" y="54" font-size="40" text-anchor="middle">{emoji}</text>'
+        f'<text x="44" y="56" font-size="42" text-anchor="middle">{emoji}</text>'
         f"</svg>"
     )
-    from urllib.parse import quote
     return "data:image/svg+xml;utf8," + quote(svg)
 
 
@@ -1748,31 +1728,21 @@ def render_sezione_allenamento():
             st.session_state.contatore_serie = {}
         if "ultimo_giorno_scelto" not in st.session_state:
             st.session_state.ultimo_giorno_scelto = giorno_scelto
-        if "es_aperto" not in st.session_state:
-            st.session_state.es_aperto = None
+        if "esercizi_aperti" not in st.session_state:
+            st.session_state.esercizi_aperti = set()
 
         if st.session_state.ultimo_giorno_scelto != giorno_scelto:
             st.session_state.contatore_serie = {}
             st.session_state.ultimo_giorno_scelto = giorno_scelto
-            st.session_state.es_aperto = None
+            st.session_state.esercizi_aperti = set()
 
         st.divider()
         st.write("### Scheda")
 
-        # Costruisce CSS dinamico per assegnare l'immagine tonda (o icona fallback) a ogni expander
-        css_avatars = ["<style>"]
-        for idx_es, es_obj in enumerate(esercizi_assegnati):
-            es = es_obj["nome"]
-            img_url = cerca_immagine_esercizio(es) or crea_data_uri_fallback_svg(es)
-            css_avatars.append(
-                f'div[data-testid="stElementContainer"]:has(.es-hook-{idx_es}) + div[data-testid="stElementContainer"] div[data-testid="stExpander"] summary::before {{ background-image: url("{img_url}") !important; }}'
-            )
-        css_avatars.append("</style>")
-        st.markdown("\n".join(css_avatars), unsafe_allow_html=True)
-
         with st.form(key=f"form_fitness_{giorno_scelto}", clear_on_submit=False):
             esercizio_da_aggiungere = None
             esercizio_da_rimuovere = None
+            esercizio_da_toggle = None
 
             for idx_es, es_obj in enumerate(esercizi_assegnati):
                 es = es_obj["nome"]
@@ -1791,129 +1761,155 @@ def render_sezione_allenamento():
                 testo_titolo = ottieni_testo_titolo(
                     es, serie_coach, rip_coach, carico_coach, recupero_coach
                 )
-                tieni_aperto = st.session_state.es_aperto == es
-
-                # Marcatore CSS adiacente che aggancia il cerchio con l'immagine alla barra dell'expander subito sotto
-                st.markdown(
-                    f'<div class="es-avatar-hook es-hook-{idx_es}"></div>',
-                    unsafe_allow_html=True,
-                )
+                is_open = es in st.session_state.esercizi_aperti
+                freccia = "▾" if is_open else "▸"
 
                 # Regola fissa: note esecuzione sempre a capo su una nuova riga
                 if note_coach and note_coach.lower() not in ["nan", "n/d"]:
-                    titolo_expander = f"{es} — {testo_titolo}  \nNote esec: {note_coach}"
+                    label_barra = (
+                        f"{freccia}  {es} — {testo_titolo}\nNote esec: {note_coach}"
+                    )
                 else:
-                    titolo_expander = f"{es} — {testo_titolo}"
+                    label_barra = f"{freccia}  {es} — {testo_titolo}"
 
                 img_url_reale = cerca_immagine_esercizio(es)
+                avatar_src = img_url_reale or crea_data_uri_fallback_svg(es)
 
-                with st.expander(titolo_expander, expanded=tieni_aperto):
-                    if not img_url_reale:
+                with st.container(border=True):
+                    st.markdown('<span class="es-card-marker"></span>', unsafe_allow_html=True)
+
+                    # Barra superiore nativa: [Cerchio con immagine] + [Titolo cliccabile]
+                    col_img, col_hdr = st.columns([0.16, 0.84])
+                    with col_img:
                         st.markdown(
-                            f"<div style='text-align:center;margin:4px 0 10px 0;'><a href='https://www.youtube.com/results?search_query=tutorial+esecuzione+{es.replace(' ', '+')}' target='_blank' style='text-decoration:none;font-size:13.5px;font-weight:bold;color:#2997ff;'>🎥 Guarda Tutorial Esecuzione</a></div>",
+                            f'<img src="{avatar_src}" class="es-circle-avatar" alt="{es}"/>',
+                            unsafe_allow_html=True,
+                        )
+                    with col_hdr:
+                        if pulsante_form(
+                            label_barra,
+                            key=f"btn_toggle_{giorno_scelto}_{idx_es}_{es}",
+                            tipo="secondary",
+                            full_width=True,
+                        ):
+                            esercizio_da_toggle = es
+
+                    # Corpo espandibile quando la barra viene aperta
+                    if is_open:
+                        st.markdown(
+                            "<div style='height:1px;background:rgba(255,255,255,0.08);margin:6px 0 10px 0;'></div>",
                             unsafe_allow_html=True,
                         )
 
-                    # Timer serie (solo se rip_coach è espresso in tempo) e timer recupero (solo se recupero_coach è specificato)
-                    sec_serie = parsa_durata_secondi(
-                        rip_coach, richiedi_unita_tempo=True
-                    )
-                    sec_recupero = parsa_durata_secondi(
-                        recupero_coach, richiedi_unita_tempo=False
-                    )
-                    render_timer_esercizio(
-                        sec_serie, rip_coach, sec_recupero, recupero_coach
-                    )
-
-                    carico_vuoto = str(carico_coach).strip() in [
-                        "",
-                        "N/D",
-                        "nan",
-                        "-1",
-                        "?",
-                    ]
-                    ha_minuti = "'" in str(rip_coach)
-                    ha_secondi = '"' in str(rip_coach)
-
-                    if not carico_vuoto:
-                        etichetta_col2 = "KG"
-                        step_col2 = 0.5
-                    else:
-                        if ha_minuti:
-                            etichetta_col2 = "MIN"
-                            step_col2 = 1.0
-                        elif ha_secondi:
-                            etichetta_col2 = "SEC"
-                            step_col2 = 5.0
-                        else:
-                            etichetta_col2 = "KG"
-                            step_col2 = 0.5
-
-                    # Intestazione tabella 3 colonne: SET | RIP | KG/MIN/SEC
-                    h_set, h_rip, h_kg = st.columns([0.9, 2.0, 2.0])
-                    h_set.markdown(
-                        "<div class='hevy-col-hdr'>SET</div>", unsafe_allow_html=True
-                    )
-                    h_rip.markdown(
-                        "<div class='hevy-col-hdr'>RIP</div>", unsafe_allow_html=True
-                    )
-                    h_kg.markdown(
-                        f"<div class='hevy-col-hdr'>{etichetta_col2}</div>",
-                        unsafe_allow_html=True,
-                    )
-
-                    for i in range(st.session_state.contatore_serie[es]):
-                        key_rip = f"inp_rip_{giorno_scelto}_{es}_{i}"
-                        key_kg = f"inp_kg_{giorno_scelto}_{es}_{i}"
-                        st.session_state.setdefault(key_rip, 0)
-                        st.session_state.setdefault(key_kg, 0.0)
-
-                        col_set, col_rip, col_kg = st.columns([0.9, 2.0, 2.0])
-
-                        with col_set:
+                        if not img_url_reale:
                             st.markdown(
-                                f"<div class='hevy-set-badge'>{i + 1}</div>",
+                                f"<div style='text-align:center;margin:2px 0 10px 0;'><a href='https://www.youtube.com/results?search_query=tutorial+esecuzione+{es.replace(' ', '+')}' target='_blank' style='text-decoration:none;font-size:13.5px;font-weight:bold;color:#2997ff;'>🎥 Guarda Tutorial Esecuzione</a></div>",
                                 unsafe_allow_html=True,
                             )
 
-                        with col_rip:
-                            st.number_input(
-                                "Ripetizioni",
-                                min_value=0,
-                                step=1,
-                                key=key_rip,
-                                label_visibility="collapsed",
-                            )
+                        # Timer serie (solo se rip_coach è espresso in tempo) e timer recupero (solo se recupero_coach è specificato)
+                        sec_serie = parsa_durata_secondi(
+                            rip_coach, richiedi_unita_tempo=True
+                        )
+                        sec_recupero = parsa_durata_secondi(
+                            recupero_coach, richiedi_unita_tempo=False
+                        )
+                        render_timer_esercizio(
+                            sec_serie, rip_coach, sec_recupero, recupero_coach
+                        )
 
-                        with col_kg:
-                            st.number_input(
-                                etichetta_col2,
-                                min_value=0.0,
-                                step=step_col2,
-                                key=key_kg,
-                                label_visibility="collapsed",
-                            )
+                        carico_vuoto = str(carico_coach).strip() in [
+                            "",
+                            "N/D",
+                            "nan",
+                            "-1",
+                            "?",
+                        ]
+                        ha_minuti = "'" in str(rip_coach)
+                        ha_secondi = '"' in str(rip_coach)
 
-                    st.markdown(
-                        "<div style='margin-top: 10px;'></div>", unsafe_allow_html=True
-                    )
-                    btn_col1, btn_col2 = st.columns(2)
-                    with btn_col1:
-                        if pulsante_form(
-                            "➕ Aggiungi Serie",
-                            key=f"btn_add_{giorno_scelto}_{idx_es}_{es}",
-                            tipo="secondary",
-                            full_width=True,
-                        ):
-                            esercizio_da_aggiungere = es
-                    with btn_col2:
-                        if pulsante_form(
-                            "➖ Rimuovi Serie",
-                            key=f"btn_rem_{giorno_scelto}_{idx_es}_{es}",
-                            tipo="secondary",
-                            full_width=True,
-                        ):
-                            esercizio_da_rimuovere = es
+                        if not carico_vuoto:
+                            etichetta_col2 = "KG"
+                            step_col2 = 0.5
+                        else:
+                            if ha_minuti:
+                                etichetta_col2 = "MIN"
+                                step_col2 = 1.0
+                            elif ha_secondi:
+                                etichetta_col2 = "SEC"
+                                step_col2 = 5.0
+                            else:
+                                etichetta_col2 = "KG"
+                                step_col2 = 0.5
+
+                        # Intestazione tabella 3 colonne: SET | RIP | KG/MIN/SEC
+                        h_set, h_rip, h_kg = st.columns([0.9, 2.0, 2.0])
+                        h_set.markdown(
+                            "<div class='hevy-col-hdr'>SET</div>",
+                            unsafe_allow_html=True,
+                        )
+                        h_rip.markdown(
+                            "<div class='hevy-col-hdr'>RIP</div>",
+                            unsafe_allow_html=True,
+                        )
+                        h_kg.markdown(
+                            f"<div class='hevy-col-hdr'>{etichetta_col2}</div>",
+                            unsafe_allow_html=True,
+                        )
+
+                        for i in range(st.session_state.contatore_serie[es]):
+                            key_rip = f"inp_rip_{giorno_scelto}_{es}_{i}"
+                            key_kg = f"inp_kg_{giorno_scelto}_{es}_{i}"
+                            st.session_state.setdefault(key_rip, 0)
+                            st.session_state.setdefault(key_kg, 0.0)
+
+                            col_set, col_rip, col_kg = st.columns([0.9, 2.0, 2.0])
+
+                            with col_set:
+                                st.markdown(
+                                    f"<div class='hevy-set-badge'>{i + 1}</div>",
+                                    unsafe_allow_html=True,
+                                )
+
+                            with col_rip:
+                                st.number_input(
+                                    "Ripetizioni",
+                                    min_value=0,
+                                    step=1,
+                                    key=key_rip,
+                                    label_visibility="collapsed",
+                                )
+
+                            with col_kg:
+                                st.number_input(
+                                    etichetta_col2,
+                                    min_value=0.0,
+                                    step=step_col2,
+                                    key=key_kg,
+                                    label_visibility="collapsed",
+                                )
+
+                        st.markdown(
+                            "<div style='margin-top: 10px;'></div>",
+                            unsafe_allow_html=True,
+                        )
+                        btn_col1, btn_col2 = st.columns(2)
+                        with btn_col1:
+                            if pulsante_form(
+                                "➕ Aggiungi Serie",
+                                key=f"btn_add_{giorno_scelto}_{idx_es}_{es}",
+                                tipo="secondary",
+                                full_width=True,
+                            ):
+                                esercizio_da_aggiungere = es
+                        with btn_col2:
+                            if pulsante_form(
+                                "➖ Rimuovi Serie",
+                                key=f"btn_rem_{giorno_scelto}_{idx_es}_{es}",
+                                tipo="secondary",
+                                full_width=True,
+                            ):
+                                esercizio_da_rimuovere = es
 
             st.divider()
             st.write("### Fine Allenamento")
@@ -1937,6 +1933,14 @@ def render_sezione_allenamento():
                 full_width=True,
             )
 
+        if esercizio_da_toggle is not None:
+            es = esercizio_da_toggle
+            if es in st.session_state.esercizi_aperti:
+                st.session_state.esercizi_aperti.remove(es)
+            else:
+                st.session_state.esercizi_aperti.add(es)
+            st.rerun(scope="fragment")
+
         if esercizio_da_aggiungere is not None:
             es = esercizio_da_aggiungere
             idx_nuovo = st.session_state.contatore_serie[es]
@@ -1951,14 +1955,14 @@ def render_sezione_allenamento():
                 )
             )
             st.session_state.contatore_serie[es] += 1
-            st.session_state.es_aperto = es
+            st.session_state.esercizi_aperti.add(es)
             st.rerun(scope="fragment")
 
         if esercizio_da_rimuovere is not None:
             es = esercizio_da_rimuovere
             if st.session_state.contatore_serie[es] > 1:
                 st.session_state.contatore_serie[es] -= 1
-                st.session_state.es_aperto = es
+                st.session_state.esercizi_aperti.add(es)
                 st.rerun(scope="fragment")
 
         if inviato:
@@ -2052,7 +2056,7 @@ def render_sezione_allenamento():
                     scarica_dati_fogli_v2.clear()
                     st.session_state.dati_salvati = True
                     st.session_state.contatore_serie = {}
-                    st.session_state.es_aperto = None
+                    st.session_state.esercizi_aperti = set()
                     st.rerun(scope="fragment")
                 except Exception as e:
                     st.error(f"Errore durante il salvataggio: {e}")
