@@ -21,7 +21,7 @@ st.set_page_config(
 # 2. INIZIALIZZA IL CONTROLLER DEI COOKIE
 controller = CookieController()
 
-# --- TEMA ENDUFIT PREMIUM + TABELLA 3 COLONNE & TIMER RECUPERO ---
+# --- TEMA ENDUFIT PREMIUM + ALLINEAMENTO RIGHE & TIMER SERIE/RECUPERO ---
 st.markdown(
     """
     <style>
@@ -38,7 +38,7 @@ st.markdown(
             background-color: #050A18 !important;
         }
 
-        /* Nasconde solo l'iframe JS di servizio (height="0"), lasciando visibili i timer */
+        /* Nasconde solo l'iframe JS di servizio (height="0"), lasciando visibili i timer senza bordi bianchi */
         iframe[height="0"],
         div[data-testid="stElementContainer"]:has(iframe[height="0"]) {
             display: none !important;
@@ -46,6 +46,12 @@ st.markdown(
             min-height: 0 !important;
             margin: 0 !important;
             padding: 0 !important;
+        }
+        div[data-testid="stExpander"] iframe {
+            border: none !important;
+            background: transparent !important;
+            border-radius: 14px !important;
+            display: block !important;
         }
 
         /* Spazio extra in fondo per poter traslare in alto anche l'ultimo esercizio/campo */
@@ -80,22 +86,36 @@ st.markdown(
             display: block;
         }
 
-        /* --- TABELLA SERIE 3 COLONNE (SET | RIP | KG/MIN/SEC) --- */
+        /* --- TABELLA SERIE 3 COLONNE PERFETTAMENTE ALLINEATE (SET | RIP | KG/MIN/SEC) --- */
         div[data-testid="stExpander"] div[data-testid="stHorizontalBlock"] {
             display: flex !important;
             flex-direction: row !important;
             flex-wrap: nowrap !important;
             align-items: center !important;
             gap: 10px !important;
-            margin-bottom: 6px !important;
+            margin: 0 0 8px 0 !important;
+            padding: 0 !important;
         }
 
         div[data-testid="stExpander"] div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
             min-width: 0 !important;
+            display: flex !important;
+            flex-direction: column !important;
+            justify-content: center !important;
+            padding: 0 !important;
+        }
+
+        div[data-testid="stExpander"] div[data-testid="stHorizontalBlock"] div[data-testid="stElementContainer"],
+        div[data-testid="stExpander"] div[data-testid="stHorizontalBlock"] div[data-testid="stMarkdown"],
+        div[data-testid="stExpander"] div[data-testid="stHorizontalBlock"] div[data-testid="stMarkdownContainer"],
+        div[data-testid="stExpander"] div[data-testid="stHorizontalBlock"] div[data-testid="stNumberInput"] {
+            margin: 0 !important;
+            padding: 0 !important;
+            width: 100% !important;
         }
 
         div[data-testid="stExpander"] div[data-testid="stVerticalBlock"] {
-            gap: 0.4rem !important;
+            gap: 0.35rem !important;
         }
 
         /* Intestazione colonne */
@@ -108,22 +128,29 @@ st.markdown(
             text-align: center !important;
             padding: 6px 0 8px 0 !important;
             border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
-            margin-bottom: 2px !important;
+            margin: 0 0 2px 0 !important;
+            line-height: 1 !important;
         }
 
-        /* Badge numero serie premium */
+        /* Badge numero serie premium (stessa identica altezza 44px degli input) */
         .hevy-set-badge {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            height: 44px;
-            border-radius: 12px;
-            background: linear-gradient(145deg, rgba(41, 151, 255, 0.22), rgba(16, 40, 62, 0.55));
-            border: 1px solid rgba(41, 151, 255, 0.42);
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            height: 44px !important;
+            min-height: 44px !important;
+            max-height: 44px !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            box-sizing: border-box !important;
+            border-radius: 12px !important;
+            background: linear-gradient(145deg, rgba(41, 151, 255, 0.22), rgba(16, 40, 62, 0.55)) !important;
+            border: 1.5px solid rgba(41, 151, 255, 0.42) !important;
             color: #ffffff !important;
-            font-weight: 800;
-            font-size: 16px;
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+            font-weight: 800 !important;
+            font-size: 16px !important;
+            line-height: 1 !important;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
         }
 
         /* CONTENITORI CAMPI DI INPUT, TEXTAREA E TENDINE */
@@ -140,12 +167,21 @@ st.markdown(
             transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease !important;
         }
 
-        /* Altezza ergonomica per i number_input dentro le card esercizio */
+        /* Altezza esatta 44px per i number_input dentro le card esercizio */
         div[data-testid="stExpander"] div[data-baseweb="input"],
         div[data-testid="stExpander"] div[data-baseweb="base-input"] {
             height: 44px !important;
             min-height: 44px !important;
+            max-height: 44px !important;
+            box-sizing: border-box !important;
+            margin: 0 !important;
+            padding: 0 !important;
             background: linear-gradient(180deg, #121e38 0%, #0d162b 100%) !important;
+        }
+        div[data-testid="stExpander"] div[data-baseweb="input"] > div {
+            border: none !important;
+            height: 100% !important;
+            background: transparent !important;
         }
 
         /* EVIDENZIAZIONE CHIARA DEL CAMPO MENTRE LO STAI COMPILANDO */
@@ -178,6 +214,8 @@ st.markdown(
         div[data-testid="stExpander"] div[data-testid="stNumberInput"] input {
             text-align: center !important;
             padding: 0 6px !important;
+            height: 41px !important;
+            line-height: 41px !important;
         }
 
         /* Nasconde i pulsantini -/+ dentro le righe compatte */
@@ -566,39 +604,99 @@ components.html(
 )
 
 
-# --- HELPER PARSING DURATA RECUPERO DEL COACH (IN SECONDI) ---
-def parsa_recupero_secondi(recupero_str):
-    if not recupero_str:
-        return 60
-    s = str(recupero_str).strip().lower()
-    if s in ["", "n/d", "nan", "?", "-"]:
-        return 60
+# --- HELPER PARSING DURATE DEL COACH (RESTITUISCE None SE NON SPECIFICATO) ---
+def parsa_durata_secondi(valore_str, richiedi_unita_tempo=False):
+    if not valore_str:
+        return None
+    s = str(valore_str).strip().lower()
+    if s in ["", "n/d", "nan", "?", "-", "none"]:
+        return None
+
+    # Se richiedi_unita_tempo=True (usato per le ripetizioni/serie), attiva il timer solo se c'è un indicatore di tempo (' , " , sec , min , s)
+    if richiedi_unita_tempo:
+        if not re.search(r"""(?:'|"|sec|min|\ds\b|\dm\b)""", s):
+            return None
 
     # Formato 1'30" oppure 1:30
     m_min_sec = re.search(r"(\d+)\s*(?:'|min|:)\s*(\d+)", s)
     if m_min_sec:
-        return max(5, int(m_min_sec.group(1)) * 60 + int(m_min_sec.group(2)))
+        tot = int(m_min_sec.group(1)) * 60 + int(m_min_sec.group(2))
+        return tot if tot > 0 else None
 
     # Solo minuti: es. 2' oppure 2 min
-    m_min = re.search(r"(\d+)\s*(?:'(?!')|min)", s)
+    m_min = re.search(r"(\d+)\s*(?:'(?!')|min|\bm\b)", s)
     if m_min:
-        return max(5, int(m_min.group(1)) * 60)
+        tot = int(m_min.group(1)) * 60
+        return tot if tot > 0 else None
 
-    # Solo secondi: es. 15" oppure 90s oppure 45 sec
-    m_sec = re.search(r'(\d+)\s*(?:""|"|s|sec)?', s)
+    # Solo secondi: es. 15" oppure 90s oppure 45 sec (o numero puro se in colonna recupero)
+    m_sec = re.search(r'(\d+)\s*(?:""|"|sec|\bs\b)?', s)
     if m_sec:
-        val = int(m_sec.group(1))
-        return max(5, val)
+        tot = int(m_sec.group(1))
+        return tot if tot > 0 else None
 
-    return 60
+    return None
 
 
-def render_timer_recupero(secondi_totali, etichetta_coach):
-    label_rec = (
-        str(etichetta_coach).strip()
-        if str(etichetta_coach).strip() not in ["", "N/D", "nan", "?"]
-        else f'{secondi_totali}"'
-    )
+def render_timer_esercizio(sec_serie, label_serie, sec_recupero, label_recupero):
+    # Se né la serie né il recupero hanno una durata specificata dal coach, non mostrare nulla
+    if sec_serie is None and sec_recupero is None:
+        return
+
+    timers_config = []
+    if sec_serie is not None:
+        lbl_s = str(label_serie).strip()
+        timers_config.append(
+            {
+                "id": "work",
+                "title": f"🔥 SERIE ({lbl_s})",
+                "seconds": int(sec_serie),
+                "accent": "#F5D000",
+                "btnBg": "linear-gradient(135deg, #F5D000, #d4b200)",
+                "btnColor": "#0b1326",
+            }
+        )
+    if sec_recupero is not None:
+        lbl_r = str(label_recupero).strip()
+        timers_config.append(
+            {
+                "id": "rest",
+                "title": f"⏱ RECUPERO ({lbl_r})",
+                "seconds": int(sec_recupero),
+                "accent": "#2997ff",
+                "btnBg": "linear-gradient(135deg, #2997ff, #1a75d1)",
+                "btnColor": "#ffffff",
+            }
+        )
+
+    cards_html = ""
+    for t in timers_config:
+        tid = t["id"]
+        cards_html += f"""
+            <div class="timer-card" style="border-color: {t['accent']}55;">
+                <div class="timer-top">
+                    <div class="timer-info">
+                        <span class="timer-tag" style="color: {t['accent']};">{t['title']}</span>
+                        <span id="display_{tid}" class="timer-digits">00:00</span>
+                    </div>
+                    <div class="timer-actions">
+                        <button id="btn_{tid}" class="btn-start" style="background: {t['btnBg']}; color: {t['btnColor']};" onclick="toggleTimer('{tid}')">▶ Avvia</button>
+                        <button class="btn-reset" onclick="resetTimer('{tid}')" title="Azzera">↺</button>
+                    </div>
+                </div>
+                <div class="progress-track">
+                    <div id="bar_{tid}" class="progress-fill" style="background: {t['accent']};"></div>
+                </div>
+            </div>
+        """
+
+    js_init = ""
+    for t in timers_config:
+        tid = t["id"]
+        js_init += f"timers['{tid}'] = {{ total: {t['seconds']}, remaining: {t['seconds']}, intervalId: null, endTime: null }};\n"
+
+    altezza_iframe = 88 if len(timers_config) == 1 else 174
+
     components.html(
         f"""
         <!DOCTYPE html>
@@ -607,9 +705,14 @@ def render_timer_recupero(secondi_totali, etichetta_coach):
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <style>
             * {{ box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }}
-            body {{ background: transparent; overflow: hidden; padding: 2px 0; }}
+            html, body {{ background-color: #0b1428; overflow: hidden; padding: 2px; }}
+            .timers-wrap {{
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+            }}
             .timer-card {{
-                background: linear-gradient(135deg, rgba(16, 40, 62, 0.85), rgba(11, 22, 44, 0.95));
+                background: linear-gradient(135deg, #10243e, #0c182e);
                 border: 1px solid rgba(41, 151, 255, 0.35);
                 border-radius: 14px;
                 padding: 10px 14px;
@@ -629,11 +732,10 @@ def render_timer_recupero(secondi_totali, etichetta_coach):
                 gap: 2px;
             }}
             .timer-tag {{
-                font-size: 10px;
+                font-size: 10.5px;
                 font-weight: 800;
-                letter-spacing: 0.9px;
+                letter-spacing: 0.8px;
                 text-transform: uppercase;
-                color: #7cc2ff;
             }}
             .timer-digits {{
                 font-size: 24px;
@@ -642,7 +744,6 @@ def render_timer_recupero(secondi_totali, etichetta_coach):
                 color: #ffffff;
                 line-height: 1.1;
             }}
-            .timer-digits.running {{ color: #F5D000; }}
             .timer-digits.done {{ color: #10b981; }}
             .timer-actions {{
                 display: flex;
@@ -652,72 +753,43 @@ def render_timer_recupero(secondi_totali, etichetta_coach):
             button {{
                 border: none;
                 border-radius: 10px;
-                font-weight: 700;
+                font-weight: 800;
                 font-size: 13px;
                 cursor: pointer;
                 padding: 8px 13px;
-                transition: transform 0.1s ease, opacity 0.2s ease;
+                transition: transform 0.1s ease;
             }}
             button:active {{ transform: scale(0.96); }}
-            .btn-start {{
-                background: linear-gradient(135deg, #2997ff, #1a75d1);
-                color: #ffffff;
-                box-shadow: 0 3px 10px rgba(41, 151, 255, 0.35);
-                min-width: 88px;
-            }}
-            .btn-start.active {{
-                background: linear-gradient(135deg, #F5D000, #d4b200);
-                color: #0b1326;
-                box-shadow: 0 3px 10px rgba(245, 208, 0, 0.35);
-            }}
+            .btn-start {{ min-width: 92px; }}
             .btn-reset {{
                 background: rgba(255, 255, 255, 0.08);
-                color: rgba(255, 255, 255, 0.8);
-                border: 1px solid rgba(255, 255, 255, 0.14);
+                color: rgba(255, 255, 255, 0.85);
+                border: 1px solid rgba(255, 255, 255, 0.15);
                 padding: 8px 10px;
             }}
             .progress-track {{
                 width: 100%;
                 height: 5px;
-                background: rgba(255, 255, 255, 0.09);
+                background: rgba(255, 255, 255, 0.1);
                 border-radius: 99px;
                 overflow: hidden;
             }}
             .progress-fill {{
                 height: 100%;
                 width: 100%;
-                background: linear-gradient(90deg, #2997ff, #F5D000);
                 border-radius: 99px;
-                transition: width 0.25s linear;
+                transition: width 0.2s linear;
             }}
         </style>
         </head>
         <body>
-            <div class="timer-card">
-                <div class="timer-top">
-                    <div class="timer-info">
-                        <span class="timer-tag">⏱ Recupero ({label_rec})</span>
-                        <span id="display" class="timer-digits">00:00</span>
-                    </div>
-                    <div class="timer-actions">
-                        <button id="btnToggle" class="btn-start" onclick="toggleTimer()">▶ Avvia</button>
-                        <button class="btn-reset" onclick="resetTimer()" title="Azzera">↺</button>
-                    </div>
-                </div>
-                <div class="progress-track">
-                    <div id="bar" class="progress-fill"></div>
-                </div>
+            <div class="timers-wrap">
+                {cards_html}
             </div>
 
             <script>
-                const totalSeconds = {int(secondi_totali)};
-                let remaining = totalSeconds;
-                let intervalId = null;
-                let endTime = null;
-
-                const displayEl = document.getElementById("display");
-                const btnEl = document.getElementById("btnToggle");
-                const barEl = document.getElementById("bar");
+                const timers = {{}};
+                {js_init}
 
                 function formatTime(sec) {{
                     const s = Math.max(0, Math.ceil(sec));
@@ -728,13 +800,13 @@ def render_timer_recupero(secondi_totali, etichetta_coach):
 
                 function playBeep() {{
                     try {{
-                        if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+                        if (navigator.vibrate) navigator.vibrate([220, 100, 220]);
                         const ctx = new (window.AudioContext || window.webkitAudioContext)();
                         const osc = ctx.createOscillator();
                         const gain = ctx.createGain();
                         osc.type = "sine";
                         osc.frequency.setValueAtTime(880, ctx.currentTime);
-                        gain.gain.setValueAtTime(0.18, ctx.currentTime);
+                        gain.gain.setValueAtTime(0.2, ctx.currentTime);
                         gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
                         osc.connect(gain);
                         gain.connect(ctx.destination);
@@ -743,68 +815,70 @@ def render_timer_recupero(secondi_totali, etichetta_coach):
                     }} catch (e) {{}}
                 }}
 
-                function updateUI() {{
-                    displayEl.textContent = formatTime(remaining);
-                    const pct = totalSeconds > 0 ? Math.max(0, Math.min(100, (remaining / totalSeconds) * 100)) : 0;
-                    barEl.style.width = pct + "%";
+                function updateUI(id) {{
+                    const t = timers[id];
+                    if (!t) return;
+                    document.getElementById("display_" + id).textContent = formatTime(t.remaining);
+                    const pct = t.total > 0 ? Math.max(0, Math.min(100, (t.remaining / t.total) * 100)) : 0;
+                    document.getElementById("bar_" + id).style.width = pct + "%";
                 }}
 
-                function toggleTimer() {{
-                    if (intervalId) {{
-                        clearInterval(intervalId);
-                        intervalId = null;
+                function toggleTimer(id) {{
+                    const t = timers[id];
+                    if (!t) return;
+                    const displayEl = document.getElementById("display_" + id);
+                    const btnEl = document.getElementById("btn_" + id);
+
+                    if (t.intervalId) {{
+                        clearInterval(t.intervalId);
+                        t.intervalId = null;
                         btnEl.textContent = "▶ Riprendi";
-                        btnEl.classList.remove("active");
-                        displayEl.classList.remove("running");
                         return;
                     }}
 
-                    if (remaining <= 0) {{
-                        remaining = totalSeconds;
+                    if (t.remaining <= 0) {{
+                        t.remaining = t.total;
                         displayEl.classList.remove("done");
                     }}
 
-                    endTime = Date.now() + remaining * 1000;
+                    t.endTime = Date.now() + t.remaining * 1000;
                     btnEl.textContent = "⏸ Pausa";
-                    btnEl.classList.add("active");
-                    displayEl.classList.add("running");
 
-                    intervalId = setInterval(() => {{
-                        remaining = (endTime - Date.now()) / 1000;
-                        if (remaining <= 0) {{
-                            remaining = 0;
-                            clearInterval(intervalId);
-                            intervalId = null;
-                            updateUI();
-                            displayEl.classList.remove("running");
+                    t.intervalId = setInterval(() => {{
+                        t.remaining = (t.endTime - Date.now()) / 1000;
+                        if (t.remaining <= 0) {{
+                            t.remaining = 0;
+                            clearInterval(t.intervalId);
+                            t.intervalId = null;
+                            updateUI(id);
                             displayEl.classList.add("done");
                             btnEl.textContent = "▶ Riavvia";
-                            btnEl.classList.remove("active");
                             playBeep();
                         }} else {{
-                            updateUI();
+                            updateUI(id);
                         }}
                     }}, 200);
                 }}
 
-                function resetTimer() {{
-                    if (intervalId) {{
-                        clearInterval(intervalId);
-                        intervalId = null;
+                function resetTimer(id) {{
+                    const t = timers[id];
+                    if (!t) return;
+                    if (t.intervalId) {{
+                        clearInterval(t.intervalId);
+                        t.intervalId = null;
                     }}
-                    remaining = totalSeconds;
-                    displayEl.classList.remove("running", "done");
-                    btnEl.textContent = "▶ Avvia";
-                    btnEl.classList.remove("active");
-                    updateUI();
+                    t.remaining = t.total;
+                    document.getElementById("display_" + id).classList.remove("done");
+                    document.getElementById("btn_" + id).textContent = "▶ Avvia";
+                    updateUI(id);
                 }}
 
-                updateUI();
+                Object.keys(timers).forEach(updateUI);
             </script>
         </body>
         </html>
         """,
-        height=84,
+        height=altezza_iframe,
     )
 
 
@@ -1712,9 +1786,16 @@ def render_sezione_allenamento():
                             unsafe_allow_html=True,
                         )
 
-                    # Timer di recupero calibrato sulla durata impostata dal coach
-                    sec_recupero = parsa_recupero_secondi(recupero_coach)
-                    render_timer_recupero(sec_recupero, recupero_coach)
+                    # Timer serie (solo se rip_coach è espresso in tempo) e timer recupero (solo se recupero_coach è specificato)
+                    sec_serie = parsa_durata_secondi(
+                        rip_coach, richiedi_unita_tempo=True
+                    )
+                    sec_recupero = parsa_durata_secondi(
+                        recupero_coach, richiedi_unita_tempo=False
+                    )
+                    render_timer_esercizio(
+                        sec_serie, rip_coach, sec_recupero, recupero_coach
+                    )
 
                     carico_vuoto = str(carico_coach).strip() in [
                         "",
