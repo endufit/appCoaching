@@ -1331,8 +1331,12 @@ with tab_dash:
         df_stat = df_storico.copy() if not df_storico.empty else pd.DataFrame()
 
         if not df_stat.empty and "Data" in df_stat.columns:
+            # format="mixed" evita che Pandas scarti le date YYYY-MM-DD quando nella colonna ci sono anche DD/MM/YYYY
             df_stat["Data_dt"] = pd.to_datetime(
-                df_stat["Data"], errors="coerce", dayfirst=True
+                df_stat["Data"].astype(str).str.strip(),
+                errors="coerce",
+                dayfirst=True,
+                format="mixed",
             )
             df_stat = df_stat.dropna(subset=["Data_dt"])
 
@@ -1345,20 +1349,29 @@ with tab_dash:
                 (col for col in df_stat.columns if "rpe" in str(col).lower()), None
             )
             if col_rpe:
+                # NON usare .fillna(0): le righe senza RPE devono restare NaN per non falsare la media
                 df_stat["RPE_num"] = pd.to_numeric(
-                    df_stat[col_rpe].astype(str).replace(",", ".", regex=True),
+                    df_stat[col_rpe].astype(str).str.strip().str.replace(",", ".", regex=False),
                     errors="coerce",
-                ).fillna(0)
+                )
             else:
-                df_stat["RPE_num"] = 0
+                df_stat["RPE_num"] = pd.NA
 
-            tot_allenamenti = df_stat["Data"].nunique()
+            df_rpe_validi = df_stat.dropna(subset=["RPE_num"])
+            df_rpe_validi = df_rpe_validi[df_rpe_validi["RPE_num"] > 0]
+
+            tot_allenamenti = df_stat["Data_dt"].nunique()
+            ultima_sessione = df_stat["Data_dt"].max().strftime("%d/%m/%Y")
+            rpe_medio_str = (
+                f"{df_rpe_validi['RPE_num'].mean():.1f}/10"
+                if not df_rpe_validi.empty
+                else "N/D"
+            )
+
             c1, c2, c3 = st.columns(3)
             c1.metric("Allenamenti", tot_allenamenti)
-            c2.metric("Ultima Sessione", df_stat["Data"].max())
-            c3.metric(
-                "RPE Medio", f"{df_stat['RPE_num'].mean():.1f}/10" if col_rpe else "N/D"
-            )
+            c2.metric("Ultima Sessione", ultima_sessione)
+            c3.metric("RPE Medio", rpe_medio_str)
 
             st.divider()
 
@@ -1407,6 +1420,11 @@ with tab_dash:
             st.divider()
 
             st.write("**Fatica Percepita (RPE)**")
+            if not df_rpe_validi.empty:
+                df_rpe_trend = df_rpe_validi.groupby("Data_dt")["RPE_num"].mean().reset_index()
+                grafico_rpe = (
+                    alt.Chart(df_rpe_trend)
+                    
             if col_rpe and df_stat["RPE_num"].sum() > 0:
                 df_rpe_trend = df_stat.groupby("Data_dt")["RPE_num"].mean().reset_index()
                 grafico_rpe = (
