@@ -1176,12 +1176,14 @@ if is_fitness:
             riga_header_storico = i
             break
 
+    offset_col_data = 0
     if riga_header_storico != -1 and len(dati_storico) > riga_header_storico + 1:
         header_storico = []
-        for h in dati_storico[riga_header_storico]:
+        for idx_col, h in enumerate(dati_storico[riga_header_storico]):
             testo_h = str(h).strip()
             testo_lower = testo_h.lower()
             if testo_lower == "data":
+                offset_col_data = idx_col
                 header_storico.append("Data")
             elif testo_lower == "esercizio":
                 header_storico.append("Esercizio")
@@ -1196,10 +1198,18 @@ if is_fitness:
             else:
                 header_storico.append(testo_h)
 
-        dati_storico_puliti = [
-            riga + [""] * (len(header_storico) - len(riga))
-            for riga in dati_storico[riga_header_storico + 1 :]
-        ]
+        dati_storico_puliti = []
+        for riga in dati_storico[riga_header_storico + 1 :]:
+            riga_pad = list(riga) + [""] * max(0, len(header_storico) - len(riga))
+            # Se Data sta in Colonna B (offset=1) ma la riga è stata scritta a partire da Colonna A, riallineala
+            if (
+                offset_col_data > 0
+                and str(riga_pad[0]).strip() != ""
+                and all(str(x).strip() == "" for x in riga_pad[-offset_col_data:])
+            ):
+                riga_pad = ([""] * offset_col_data) + riga_pad[:-offset_col_data]
+            dati_storico_puliti.append(riga_pad[: len(header_storico)])
+
         df_storico = pd.DataFrame(dati_storico_puliti, columns=header_storico)
     else:
         df_storico = pd.DataFrame()
