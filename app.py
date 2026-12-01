@@ -2051,7 +2051,7 @@ def render_sezione_allenamento():
 
                         righe_da_inserire.append(
                             [
-                                str(data_sessione),
+                                data_sessione.strftime("%d/%m/%Y"),
                                 es,
                                 i + 1,
                                 rip,
@@ -2150,7 +2150,7 @@ def render_sezione_allenamento():
 
             righe_da_inserire.append(
                 [
-                    str(data_sessione),
+                    data_sessione.strftime("%d/%m/%Y"),
                     str(rpe_seduta).replace(".", ","),
                     feedback_seduta,
                 ]
