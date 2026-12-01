@@ -1421,9 +1421,46 @@ with tab_dash:
 
             st.write("**Fatica Percepita (RPE)**")
             if not df_rpe_validi.empty:
-                df_rpe_trend = df_rpe_validi.groupby("Data_dt")["RPE_num"].mean().reset_index()
+                df_rpe_trend = (
+                    df_rpe_validi.groupby("Data_dt")["RPE_num"].mean().reset_index()
+                )
                 grafico_rpe = (
                     alt.Chart(df_rpe_trend)
+                    .mark_line(
+                        color="#e63946",
+                        strokeWidth=3,
+                        point=alt.OverlayMarkDef(
+                            color="#ffffff", size=60, filled=True
+                        ),
+                    )
+                    .encode(
+                        x=alt.X(
+                            "Data_dt:T",
+                            title="",
+                            axis=alt.Axis(labelAngle=-45, format="%d %b"),
+                        ),
+                        y=alt.Y(
+                            "RPE_num:Q",
+                            title="RPE (0-10)",
+                            scale=alt.Scale(domain=[0, 10]),
+                        ),
+                        tooltip=[
+                            alt.Tooltip("Data_dt:T", title="Data", format="%d %b"),
+                            alt.Tooltip("RPE_num:Q", title="RPE", format=".1f"),
+                        ],
+                    )
+                    .properties(height=250)
+                    .configure_view(strokeWidth=0)
+                    .configure_axis(
+                        gridColor="rgba(255,255,255,0.1)",
+                        domain=False,
+                        labelColor="rgba(255,255,255,0.7)",
+                    )
+                    .configure(background="transparent")
+                )
+                st.altair_chart(grafico_rpe, use_container_width=True)
+            else:
+                st.info("Nessun dato RPE registrato.")
                     
             if col_rpe and df_stat["RPE_num"].sum() > 0:
                 df_rpe_trend = df_stat.groupby("Data_dt")["RPE_num"].mean().reset_index()
