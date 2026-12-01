@@ -1191,7 +1191,7 @@ if is_fitness:
                 "kg sollevati / secondi / minuti",
             ]:
                 header_storico.append("Kg Sollevati / Secondi / Minuti")
-            elif testo_lower == "rpe":
+            elif "rpe" in testo_lower:
                 header_storico.append("RPE")
             else:
                 header_storico.append(testo_h)
@@ -1461,46 +1461,6 @@ with tab_dash:
                 st.altair_chart(grafico_rpe, use_container_width=True)
             else:
                 st.info("Nessun dato RPE registrato.")
-                    
-            if col_rpe and df_stat["RPE_num"].sum() > 0:
-                df_rpe_trend = df_stat.groupby("Data_dt")["RPE_num"].mean().reset_index()
-                grafico_rpe = (
-                    alt.Chart(df_rpe_trend)
-                    .mark_line(
-                        color="#e63946",
-                        strokeWidth=3,
-                        point=alt.OverlayMarkDef(
-                            color="#ffffff", size=60, filled=True
-                        ),
-                    )
-                    .encode(
-                        x=alt.X(
-                            "Data_dt:T",
-                            title="",
-                            axis=alt.Axis(labelAngle=-45, format="%d %b"),
-                        ),
-                        y=alt.Y(
-                            "RPE_num:Q",
-                            title="RPE (0-10)",
-                            scale=alt.Scale(domain=[0, 10]),
-                        ),
-                        tooltip=[
-                            alt.Tooltip("Data_dt:T", title="Data", format="%d %b"),
-                            alt.Tooltip("RPE_num:Q", title="RPE", format=".1f"),
-                        ],
-                    )
-                    .properties(height=250)
-                    .configure_view(strokeWidth=0)
-                    .configure_axis(
-                        gridColor="rgba(255,255,255,0.1)",
-                        domain=False,
-                        labelColor="rgba(255,255,255,0.7)",
-                    )
-                    .configure(background="transparent")
-                )
-                st.altair_chart(grafico_rpe, use_container_width=True)
-            else:
-                st.info("Nessun dato RPE registrato.")
 
             st.divider()
 
@@ -1691,7 +1651,10 @@ with tab_dash:
                 df_stat.columns[0],
             )
             df_stat["Data_dt"] = pd.to_datetime(
-                df_stat[col_data], errors="coerce", dayfirst=True
+                df_stat[col_data].astype(str).str.strip(),
+                errors="coerce",
+                dayfirst=True,
+                format="mixed",
             )
             df_stat = df_stat.dropna(subset=["Data_dt"])
 
@@ -1705,22 +1668,34 @@ with tab_dash:
             )
             if col_rpe:
                 df_stat["RPE_num"] = pd.to_numeric(
-                    df_stat[col_rpe].astype(str).replace(",", ".", regex=True),
+                    df_stat[col_rpe].astype(str).str.strip().str.replace(",", ".", regex=False),
                     errors="coerce",
-                ).fillna(0)
+                )
             else:
-                df_stat["RPE_num"] = 0
+                df_stat["RPE_num"] = pd.NA
+
+            df_rpe_validi = df_stat.dropna(subset=["RPE_num"])
+            df_rpe_validi = df_rpe_validi[df_rpe_validi["RPE_num"] > 0]
 
             tot_allenamenti = len(df_stat)
+            rpe_medio_end = (
+                f"{df_rpe_validi['RPE_num'].mean():.1f}/10"
+                if not df_rpe_validi.empty
+                else "N/D"
+            )
             c1, c2, c3 = st.columns(3)
             c1.metric("Allenamenti Completati", tot_allenamenti)
-            c2.metric("Ultima Sessione", df_stat["Data_dt"].dt.strftime("%d/%m/%Y").max())
-            c3.metric("RPE Medio", f"{df_stat['RPE_num'].mean():.1f}/10")
+            c2.metric("Ultima Sessione", df_stat["Data_dt"].max().strftime("%d/%m/%Y"))
+            c3.metric("RPE Medio", rpe_medio_end)
 
             st.divider()
             st.subheader("Andamento Fatica (RPE)")
 
-            df_rpe_trend = df_stat.groupby("Data_dt")["RPE_num"].mean().reset_index()
+            df_rpe_trend = (
+                df_rpe_validi.groupby("Data_dt")["RPE_num"].mean().reset_index()
+                if not df_rpe_validi.empty
+                else pd.DataFrame(columns=["Data_dt", "RPE_num"])
+            )
             grafico_rpe = (
                 alt.Chart(df_rpe_trend)
                 .mark_line(
