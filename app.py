@@ -2053,7 +2053,7 @@ def render_sezione_allenamento():
                     st.session_state.dati_salvati = True
                     st.session_state.contatore_serie = {}
                     st.session_state.es_aperto = None
-                    st.rerun(scope="fragment")
+                    st.rerun()
                 except Exception as e:
                     st.error(f"Errore durante il salvataggio: {e}")
             else:
@@ -2144,7 +2144,7 @@ def render_sezione_allenamento():
                 )
                 scarica_dati_fogli_v2.clear()
                 st.session_state.dati_salvati = True
-                st.rerun(scope="fragment")
+                st.rerun()
             except Exception as e:
                 st.error(f"Errore durante il salvataggio: {e}")
 
