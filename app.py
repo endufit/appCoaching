@@ -1331,7 +1331,6 @@ with tab_dash:
         df_stat = df_storico.copy() if not df_storico.empty else pd.DataFrame()
 
         if not df_stat.empty and "Data" in df_stat.columns:
-            # format="mixed" evita che Pandas scarti le date YYYY-MM-DD quando nella colonna ci sono anche DD/MM/YYYY
             df_stat["Data_dt"] = pd.to_datetime(
                 df_stat["Data"].astype(str).str.strip(),
                 errors="coerce",
@@ -1341,15 +1340,10 @@ with tab_dash:
             df_stat = df_stat.dropna(subset=["Data_dt"])
 
         if df_stat.empty:
-            st.info(
-                "Nessun allenamento registrato. Inizia ad allenarti per sbloccare le metriche avanzate!"
-            )
+            st.info("Nessun allenamento registrato. Inizia ad allenarti per sbloccare le metriche avanzate!")
         else:
-            col_rpe = next(
-                (col for col in df_stat.columns if "rpe" in str(col).lower()), None
-            )
+            col_rpe = next((col for col in df_stat.columns if "rpe" in str(col).lower()), None)
             if col_rpe:
-                # NON usare .fillna(0): le righe senza RPE devono restare NaN per non falsare la media
                 df_stat["RPE_num"] = pd.to_numeric(
                     df_stat[col_rpe].astype(str).str.strip().str.replace(",", ".", regex=False),
                     errors="coerce",
@@ -1361,16 +1355,10 @@ with tab_dash:
             df_rpe_validi = df_rpe_validi[df_rpe_validi["RPE_num"] > 0]
 
             tot_allenamenti = df_stat["Data_dt"].nunique()
-            ultima_sessione = df_stat["Data_dt"].max().strftime("%d/%m/%Y")
-            rpe_medio_str = (
-                f"{df_rpe_validi['RPE_num'].mean():.1f}/10"
-                if not df_rpe_validi.empty
-                else "N/D"
-            )
-
+            rpe_medio_str = f"{df_rpe_validi['RPE_num'].mean():.1f}/10" if not df_rpe_validi.empty else "N/D"
             c1, c2, c3 = st.columns(3)
             c1.metric("Allenamenti", tot_allenamenti)
-            c2.metric("Ultima Sessione", ultima_sessione)
+            c2.metric("Ultima Sessione", df_stat["Data_dt"].max().strftime("%d/%m/%Y"))
             c3.metric("RPE Medio", rpe_medio_str)
 
             st.divider()
