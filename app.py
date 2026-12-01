@@ -729,19 +729,19 @@ if not client:
     st.stop()
 
 
-# --- 2. RECUPERO ID FOGLIO (SENZA RERUN RIPETUTI) ---
+# --- 2. RECUPERO ID FOGLIO ---
 id_foglio_url = st.query_params.get("id")
+id_foglio_salvato = controller.get("id_salvato")
+
 if id_foglio_url:
     st.session_state["id_foglio_attivo"] = id_foglio_url
-    if not st.session_state.get("cookie_sincronizzato"):
-        id_foglio_salvato = controller.get("id_salvato")
-        if id_foglio_url != id_foglio_salvato:
-            controller.set("id_salvato", id_foglio_url, max_age=31536000)
-        st.session_state["cookie_sincronizzato"] = True
-elif "id_foglio_attivo" not in st.session_state:
-    id_foglio_salvato = controller.get("id_salvato")
-    if id_foglio_salvato:
-        st.session_state["id_foglio_attivo"] = id_foglio_salvato
+    if id_foglio_salvato is not None and id_foglio_url != id_foglio_salvato:
+        controller.set("id_salvato", id_foglio_url, max_age=31536000)
+    elif id_foglio_salvato is None and not st.session_state.get("cookie_scritto"):
+        controller.set("id_salvato", id_foglio_url, max_age=31536000)
+        st.session_state["cookie_scritto"] = True
+elif "id_foglio_attivo" not in st.session_state and id_foglio_salvato:
+    st.session_state["id_foglio_attivo"] = id_foglio_salvato
 
 id_foglio = st.session_state.get("id_foglio_attivo")
 
@@ -754,8 +754,7 @@ if not id_foglio:
     st.stop()
 
 
-# --- 3. CONNESSIONE AI FOGLI (IN CACHE PER EVITARE BLOCCHI API 429) ---
-@st.cache_resource(ttl=3600)
+# --- 3. CONNESSIONE AI FOGLI (SENZA CACHE STANTIA) ---
 def ottieni_fogli_google(foglio_id, _client_gspread):
     sp = _client_gspread.open_by_key(foglio_id)
     fogli_disponibili = sp.worksheets()
@@ -796,6 +795,10 @@ def ottieni_fogli_google(foglio_id, _client_gspread):
     return sp, sh_prog, sh_stor, is_fit
 
 
+# Pulsante per forzare la rilettura istantanea anche da app aperta in background
+if st.button("🔄 Aggiorna Dati dal Foglio", use_container_width=True):
+    st.rerun()
+
 try:
     spreadsheet, sheet_programma, sheet_storico, is_fitness = ottieni_fogli_google(
         id_foglio, client
@@ -805,14 +808,13 @@ except Exception as e:
     st.stop()
 
 
-# --- 4. SISTEMI DI CACHE PER I DATI DELLE CELLE ---
-@st.cache_data(ttl=300)
-def scarica_dati_fogli_v2(id_atleta, _prog, _storico):
+# --- 4. LETTURA DIRETTA DELLE CELLE AD OGNI APERTURA ---
+def scarica_dati_fogli_v2(_prog, _storico):
     return _prog.get_all_values(), _storico.get_all_values()
 
 
 dati_programma, dati_storico = scarica_dati_fogli_v2(
-    id_foglio, sheet_programma, sheet_storico
+    sheet_programma, sheet_storico
 )
 
 
