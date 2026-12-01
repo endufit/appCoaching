@@ -2396,7 +2396,10 @@ components.html(
             }}
         }} catch (e) {{}}
 
-        // --- SALVATAGGIO BOZZA 100% LOCALE ---
+        // --- SALVATAGGIO BOZZA 100% LOCALE (PERSISTENTE ALL'USCITA DALLA SCHEDA) ---
+        let isRestoringDraft = false;
+        let initialRestoreCompleted = false;
+
         function leggiBozzaLocale() {{
             try {{
                 const raw = parentWin.localStorage.getItem(DRAFT_KEY);
@@ -2408,8 +2411,21 @@ components.html(
 
         function scriviBozzaLocale(obj) {{
             try {{
-                parentWin.localStorage.setItem(DRAFT_KEY, JSON.stringify(obj));
+                if (Object.keys(obj).length === 0) {{
+                    parentWin.localStorage.removeItem(DRAFT_KEY);
+                }} else {{
+                    parentWin.localStorage.setItem(DRAFT_KEY, JSON.stringify(obj));
+                }}
             }} catch (e) {{}}
+        }}
+
+        function ottieniGiornoCorrente() {{
+            const selects = parentDoc.querySelectorAll('div[data-baseweb="select"]');
+            if (selects.length > 0) {{
+                const txt = (selects[selects.length - 1].textContent || "").trim();
+                if (txt) return txt;
+            }}
+            return "default";
         }}
 
         function impostaValoreReact(el, val) {{
@@ -2417,13 +2433,16 @@ components.html(
                 ? parentWin.HTMLTextAreaElement.prototype
                 : parentWin.HTMLInputElement.prototype;
             const setter = Object.getOwnPropertyDescriptor(proto, "value").set;
-            setter.call(el, val);
+            const valPulito = el.tagName === "INPUT" ? String(val).replace(",", ".") : String(val);
+            setter.call(el, valPulito);
             el.dispatchEvent(new Event("input", {{ bubbles: true }}));
             el.dispatchEvent(new Event("change", {{ bubbles: true }}));
+            el.dispatchEvent(new FocusEvent("blur", {{ bubbles: true }}));
         }}
 
         function mappaCampiScheda() {{
             const campi = [];
+            const giorno = ottieniGiornoCorrente();
             const expanders = parentDoc.querySelectorAll('div[data-testid="stExpander"]');
             expanders.forEach((exp, expIdx) => {{
                 const titleEl = exp.querySelector("summary p");
@@ -2433,20 +2452,26 @@ components.html(
                 rows.forEach((row) => {{
                     const inputs = row.querySelectorAll("input");
                     if (inputs.length >= 2) {{
-                        campi.push({{ key: `ex::${{rawTitle}}::set::${{setIdx}}::rip`, el: inputs[0] }});
-                        campi.push({{ key: `ex::${{rawTitle}}::set::${{setIdx}}::kg`, el: inputs[1] }});
+                        campi.push({{ key: `ex::${{giorno}}::${{rawTitle}}::set::${{setIdx}}::rip`, el: inputs[0] }});
+                        campi.push({{ key: `ex::${{giorno}}::${{rawTitle}}::set::${{setIdx}}::kg`, el: inputs[1] }});
                         setIdx++;
                     }}
                 }});
             }});
             const textareas = parentDoc.querySelectorAll("textarea");
             textareas.forEach((ta, idx) => {{
-                campi.push({{ key: `ta::${{idx}}`, el: ta }});
+                campi.push({{ key: `ta::${{giorno}}::${{idx}}`, el: ta }});
             }});
             return campi;
         }}
 
-        function salvaBozzaCorrente() {{
+        function isValoreVuoto(v) {{
+            const s = (v || "").trim();
+            return s === "" || s === "0" || s === "0.0" || s === "0,0";
+        }}
+
+        function salvaBozzaCorrente(targetEl) {{
+            if (isRestoringDraft) return;
             if (parentDoc.getElementById("endufit-saved-flag")) {{
                 try {{ parentWin.localStorage.removeItem(DRAFT_KEY); }} catch (e) {{}}
                 return;
@@ -2456,10 +2481,10 @@ components.html(
             if (campi.length === 0) return;
 
             campi.forEach(({{ key, el }}) => {{
-                const v = (el.value || "").trim();
-                if (v !== "" && v !== "0" && v !== "0.0" && v !== "0,0") {{
+                if (targetEl && el !== targetEl) return;
+                if (!isValoreVuoto(el.value)) {{
                     bozza[key] = el.value;
-                }} else {{
+                }} else if (targetEl === el || initialRestoreCompleted) {{
                     delete bozza[key];
                 }}
             }});
@@ -2472,58 +2497,74 @@ components.html(
                 return;
             }}
             const bozza = leggiBozzaLocale();
-            if (Object.keys(bozza).length === 0) return;
+            if (Object.keys(bozza).length === 0) {{
+                initialRestoreCompleted = true;
+                return;
+            }}
 
             const campi = mappaCampiScheda();
-            campi.forEach(({{ key, el }}) => {{
-                if (el.dataset.endufitRestored === "1") return;
-                if (Object.prototype.hasOwnProperty.call(bozza, key)) {{
-                    const curr = (el.value || "").trim();
-                    if (curr === "" || curr === "0" || curr === "0.0" || curr === "0,0") {{
-                        impostaValoreReact(el, bozza[key]);
+            if (campi.length === 0) return;
+
+            isRestoringDraft = true;
+            try {{
+                campi.forEach(({{ key, el }}) => {{
+                    if (el.dataset.endufitRestored === "1") return;
+                    if (Object.prototype.hasOwnProperty.call(bozza, key)) {{
+                        if (isValoreVuoto(el.value)) {{
+                            impostaValoreReact(el, bozza[key]);
+                        }}
+                        el.dataset.endufitRestored = "1";
                     }}
-                    el.dataset.endufitRestored = "1";
-                }}
-            }});
+                }});
+            }} finally {{
+                isRestoringDraft = false;
+                initialRestoreCompleted = true;
+            }}
         }}
 
         if (!parentWin.__endufitLocalDraftBound) {{
             parentWin.__endufitLocalDraftBound = true;
             parentDoc.addEventListener("input", function(e) {{
                 if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) {{
-                    salvaBozzaCorrente();
+                    salvaBozzaCorrente(e.target);
                 }}
             }}, true);
             parentDoc.addEventListener("change", function(e) {{
                 if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) {{
-                    salvaBozzaCorrente();
+                    salvaBozzaCorrente(e.target);
                 }}
             }}, true);
+            parentWin.addEventListener("pagehide", function() {{
+                salvaBozzaCorrente(null);
+            }});
+            parentWin.addEventListener("beforeunload", function() {{
+                salvaBozzaCorrente(null);
+            }});
         }}
 
-        setTimeout(ripristinaBozzaLocale, 250);
-        setTimeout(ripristinaBozzaLocale, 900);
+        if (parentWin.__endufitDraftObserver) {{
+            try {{ parentWin.__endufitDraftObserver.disconnect(); }} catch (e) {{}}
+        }}
+        let restoreDebounce = null;
+        const observer = new MutationObserver(() => {{
+            if (restoreDebounce) clearTimeout(restoreDebounce);
+            restoreDebounce = setTimeout(ripristinaBozzaLocale, 120);
+        }});
+        if (parentDoc.body) {{
+            observer.observe(parentDoc.body, {{ childList: true, subtree: true }});
+            parentWin.__endufitDraftObserver = observer;
+        }}
+        setTimeout(ripristinaBozzaLocale, 200);
+        setTimeout(ripristinaBozzaLocale, 1000);
+        setTimeout(ripristinaBozzaLocale, 2500);
 
-        if (!parentWin.__endufitAutoRefreshBound) {{
-            parentWin.__endufitAutoRefreshBound = true;
-            let hiddenAt = null;
-
+        if (!parentWin.__endufitVisibilityBound) {{
+            parentWin.__endufitVisibilityBound = true;
             parentDoc.addEventListener("visibilitychange", function() {{
                 if (parentDoc.visibilityState === "hidden") {{
-                    hiddenAt = Date.now();
-                    salvaBozzaCorrente();
-                }} else if (parentDoc.visibilityState === "visible" && hiddenAt !== null) {{
-                    const elapsed = Date.now() - hiddenAt;
-                    hiddenAt = null;
-                    if (elapsed > 20000) {{
-                        ricaricaSenzaCache();
-                    }}
-                }}
-            }});
-
-            parentWin.addEventListener("pageshow", function(e) {{
-                if (e.persisted) {{
-                    ricaricaSenzaCache();
+                    salvaBozzaCorrente(null);
+                }} else if (parentDoc.visibilityState === "visible") {{
+                    ripristinaBozzaLocale();
                 }}
             }});
         }}
