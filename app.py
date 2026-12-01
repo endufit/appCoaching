@@ -706,6 +706,7 @@ def render_timer_esercizio(sec_serie, label_serie, sec_recupero, label_recupero)
         height=76,
     )
 
+
 # --- 1. AUTENTICAZIONE GOOGLE (IN CACHE) ---
 @st.cache_resource(ttl=3600)
 def connetti_a_google():
@@ -734,11 +735,9 @@ id_foglio_salvato = controller.get("id_salvato")
 
 if id_foglio_url:
     st.session_state["id_foglio_attivo"] = id_foglio_url
-    if id_foglio_salvato is not None and id_foglio_url != id_foglio_salvato:
+    if st.session_state.get("ultimo_cookie_scritto") != id_foglio_url:
         controller.set("id_salvato", id_foglio_url, max_age=31536000)
-    elif id_foglio_salvato is None and not st.session_state.get("cookie_scritto"):
-        controller.set("id_salvato", id_foglio_url, max_age=31536000)
-        st.session_state["cookie_scritto"] = True
+        st.session_state["ultimo_cookie_scritto"] = id_foglio_url
 elif "id_foglio_attivo" not in st.session_state and id_foglio_salvato:
     st.session_state["id_foglio_attivo"] = id_foglio_salvato
 
@@ -803,13 +802,25 @@ except Exception as e:
     st.stop()
 
 
-# --- 4. LETTURA DIRETTA DELLE CELLE AD OGNI APERTURA ---
+# --- 4. LETTURA DIRETTA DELLE CELLE + IMPRONTA PER AUTO-SYNC SILENZIOSO ---
 def scarica_dati_fogli_v2(_prog, _storico):
     return _prog.get_all_values(), _storico.get_all_values()
 
 
+def calcola_impronta_fogli(prog, storico):
+    return hash(
+        (
+            tuple(tuple(str(c) for c in r) for r in prog),
+            tuple(tuple(str(c) for c in r) for r in storico),
+        )
+    )
+
+
 dati_programma, dati_storico = scarica_dati_fogli_v2(
     sheet_programma, sheet_storico
+)
+st.session_state["impronta_fogli_attiva"] = calcola_impronta_fogli(
+    dati_programma, dati_storico
 )
 
 
@@ -1752,13 +1763,6 @@ with tab_dash:
 
             st.altair_chart(grafico_rpe, use_container_width=True)
 
-            with st.expander("🔍 Verifica Connessione Foglio Google", expanded=False):
-                st.caption(f"File aperto: **{spreadsheet.title}**")
-                st.caption(f"ID Foglio: `{id_foglio}` | Tab storico: `{sheet_storico.title}`")
-                st.caption(f"Righe totali lette dal foglio: **{len(dati_storico)}**")
-                if not df_storico.empty and "Data" in df_storico.columns:
-                    date_grezze = [d for d in df_storico["Data"].tolist() if str(d).strip() != ""]
-                    st.caption(f"Ultime 5 date grezze lette: `{date_grezze[-5:]}`")
 
 # Helper per gestire st.form_submit_button con chiave univoca su qualsiasi versione di Streamlit
 _SUPPORTA_KEY_SUBMIT = "key" in inspect.signature(st.form_submit_button).parameters
@@ -1797,7 +1801,7 @@ def render_sezione_allenamento():
         )
     except TypeError:
         data_sessione = st.date_input("Data della sessione", datetime.date.today())
-    
+
     if is_fitness:
         if not giorni_disponibili:
             st.warning(
@@ -2098,18 +2102,18 @@ def render_sezione_allenamento():
                             val_feedback = ""
 
                         righe_da_inserire.append(
-                             ([""] * offset_col_data)
-                             + [
-                                 data_sessione.strftime("%d/%m/%Y"),
-                                 es,
-                                 i + 1,
-                                 rip,
-                                 kg_str,
-                                 tonnellaggio_str,
-                                 val_rpe,
-                                 val_feedback,
-                             ]
-                         )
+                            ([""] * offset_col_data)
+                            + [
+                                data_sessione.strftime("%d/%m/%Y"),
+                                es,
+                                i + 1,
+                                rip,
+                                kg_str,
+                                tonnellaggio_str,
+                                val_rpe,
+                                val_feedback,
+                            ]
+                        )
 
             if len(righe_da_inserire) > 0:
                 try:
@@ -2195,14 +2199,14 @@ def render_sezione_allenamento():
             righe_da_inserire = []
             if len(dati_storico) == 0:
                 righe_da_inserire.append(["Data", "RPE", "Feedback"])
-    
+
             righe_da_inserire.append(
                 [
                     data_sessione.strftime("%d/%m/%Y"),
                     str(rpe_seduta).replace(".", ","),
                     feedback_seduta,
                 ]
-             )
+            )
 
             try:
                 sheet_storico.append_rows(
@@ -2216,6 +2220,34 @@ def render_sezione_allenamento():
 
 with tab_workout:
     render_sezione_allenamento()
+
+
+# ==========================================
+# SEZIONE 3: AUTO-SYNC LIVE IN BACKGROUND (SENZA PULSANTI E SENZA INTERROMPERE LA TASTIERA)
+# ==========================================
+_SUPPORTA_RUN_EVERY = "run_every" in inspect.signature(st.fragment).parameters
+
+
+def _controlla_aggiornamenti_fogli():
+    try:
+        nuovo_prog, nuovo_storico = scarica_dati_fogli_v2(
+            sheet_programma, sheet_storico
+        )
+        nuova_impronta = calcola_impronta_fogli(nuovo_prog, nuovo_storico)
+        impronta_corrente = st.session_state.get("impronta_fogli_attiva")
+        if impronta_corrente is not None and nuova_impronta != impronta_corrente:
+            st.session_state["impronta_fogli_attiva"] = nuova_impronta
+            st.rerun()
+    except Exception:
+        pass
+
+
+if _SUPPORTA_RUN_EVERY:
+    sincronizza_automatica_fogli = st.fragment(run_every=5)(
+        _controlla_aggiornamenti_fogli
+    )
+    sincronizza_automatica_fogli()
+
 
 components.html(
     f"""
