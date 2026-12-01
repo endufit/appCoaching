@@ -754,7 +754,7 @@ if not id_foglio:
     st.stop()
 
 
-# --- 3. CONNESSIONE AI FOGLI (SENZA CACHE STANTIA) ---
+# --- 3. CONNESSIONE AI FOGLI (SEMPRE LIVE) ---
 def ottieni_fogli_google(foglio_id, _client_gspread):
     sp = _client_gspread.open_by_key(foglio_id)
     fogli_disponibili = sp.worksheets()
@@ -794,10 +794,6 @@ def ottieni_fogli_google(foglio_id, _client_gspread):
 
     return sp, sh_prog, sh_stor, is_fit
 
-
-# Pulsante per forzare la rilettura istantanea anche da app aperta in background
-if st.button("🔄 Aggiorna Dati dal Foglio", use_container_width=True):
-    st.rerun()
 
 try:
     spreadsheet, sheet_programma, sheet_storico, is_fitness = ottieni_fogli_google(
@@ -2308,6 +2304,30 @@ components.html(
                 impostaIconaApp(parentWin.top.document);
             }
         } catch (e) {}
+
+        // Auto-refresh quando riapri la PWA dalla schermata Home o torni nella scheda dopo >10s
+        if (!parentWin.__endufitAutoRefreshBound) {
+            parentWin.__endufitAutoRefreshBound = true;
+            let hiddenAt = null;
+
+            parentDoc.addEventListener("visibilitychange", function() {
+                if (parentDoc.visibilityState === "hidden") {
+                    hiddenAt = Date.now();
+                } else if (parentDoc.visibilityState === "visible" && hiddenAt !== null) {
+                    const elapsed = Date.now() - hiddenAt;
+                    hiddenAt = null;
+                    if (elapsed > 10000) {
+                        parentWin.location.reload();
+                    }
+                }
+            });
+
+            parentWin.addEventListener("pageshow", function(e) {
+                if (e.persisted) {
+                    parentWin.location.reload();
+                }
+            });
+        }
 
         if (parentWin.__endufitKeyboardScrollV3) return;
         parentWin.__endufitKeyboardScrollV3 = true;
