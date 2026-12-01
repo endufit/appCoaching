@@ -481,9 +481,8 @@ def render_timer_esercizio(sec_serie, label_serie, sec_recupero, label_recupero)
             }
         )
 
-    grid_cols = (
-        "repeat(2, minmax(0, 1fr))" if len(timers_config) == 2 else "minmax(0, 1fr)"
-    )
+    grid_cols = "minmax(0, 1fr)"
+    iframe_height = 152 if len(timers_config) == 2 else 76
 
     cards_html = ""
     for t in timers_config:
@@ -703,7 +702,7 @@ def render_timer_esercizio(sec_serie, label_serie, sec_recupero, label_recupero)
         </body>
         </html>
         """,
-        height=76,
+        height=iframe_height,
     )
 
 
