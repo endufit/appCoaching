@@ -1325,18 +1325,33 @@ tab_dash, tab_workout = st.tabs(
 # ==========================================
 # SEZIONE 1: DASHBOARD
 # ==========================================
+def parsa_date_miste(serie_date):
+    s = serie_date.astype(str).str.strip()
+    dt_iso = pd.to_datetime(s, format="%Y-%m-%d", errors="coerce")
+    dt_ita = pd.to_datetime(s, format="%d/%m/%Y", errors="coerce")
+    risultato = dt_iso.fillna(dt_ita)
+
+    mancanti = risultato.isna()
+    if mancanti.any():
+        s_rem = s[mancanti]
+        is_iso_like = s_rem.str.match(r"^\d{4}-\d{2}-\d{2}")
+        if is_iso_like.any():
+            risultato = risultato.fillna(
+                pd.to_datetime(s_rem[is_iso_like], errors="coerce", dayfirst=False)
+            )
+        if (~is_iso_like).any():
+            risultato = risultato.fillna(
+                pd.to_datetime(s_rem[~is_iso_like], errors="coerce", dayfirst=True)
+            )
+    return risultato
+
 with tab_dash:
     if is_fitness:
         st.header("Dashboard Analitica 🚀")
         df_stat = df_storico.copy() if not df_storico.empty else pd.DataFrame()
 
         if not df_stat.empty and "Data" in df_stat.columns:
-            df_stat["Data_dt"] = pd.to_datetime(
-                df_stat["Data"].astype(str).str.strip(),
-                errors="coerce",
-                dayfirst=True,
-                format="mixed",
-            )
+            df_stat["Data_dt"] = parsa_date_miste(df_stat["Data"])
             df_stat = df_stat.dropna(subset=["Data_dt"])
 
         if df_stat.empty:
@@ -1638,12 +1653,7 @@ with tab_dash:
                 (col for col in df_stat.columns if "data" in str(col).lower()),
                 df_stat.columns[0],
             )
-            df_stat["Data_dt"] = pd.to_datetime(
-                df_stat[col_data].astype(str).str.strip(),
-                errors="coerce",
-                dayfirst=True,
-                format="mixed",
-            )
+            df_stat["Data_dt"] = parsa_date_miste(df_stat[col_data])
             df_stat = df_stat.dropna(subset=["Data_dt"])
 
         if df_stat.empty:
