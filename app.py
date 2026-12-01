@@ -513,199 +513,388 @@ def render_timer_esercizio(sec_serie, label_serie, sec_recupero, label_recupero)
 
     components.html(
         f"""
-        <!DOCTYPE html>
-        <html>
-        <head>
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <style>
-            * {{ box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }}
-            html, body {{ background-color: #0b1428; overflow: hidden; padding: 2px; }}
-            .timers-wrap {{
-                display: grid;
-                grid-template-columns: {grid_cols};
-                gap: 8px;
-                width: 100%;
-            }}
-            .timer-card {{
-                background: linear-gradient(135deg, #10243e, #0c182e);
-                border: 1px solid rgba(41, 151, 255, 0.35);
-                border-radius: 14px;
-                padding: 9px 10px;
-                display: flex;
-                flex-direction: column;
-                gap: 7px;
-                min-width: 0;
-            }}
-            .timer-top {{
-                display: flex;
-                align-items: center;
-                justify-content: space-between;
-                gap: 4px;
-            }}
-            .timer-info {{
-                display: flex;
-                flex-direction: column;
-                gap: 2px;
-                min-width: 0;
-            }}
-            .timer-tag {{
-                font-size: 9.5px;
-                font-weight: 800;
-                letter-spacing: 0.4px;
-                text-transform: uppercase;
-                white-space: nowrap;
-                overflow: hidden;
-                text-overflow: ellipsis;
-            }}
-            .timer-digits {{
-                font-size: 20px;
-                font-weight: 800;
-                font-variant-numeric: tabular-nums;
-                color: #ffffff;
-                line-height: 1.1;
-            }}
-            .timer-digits.done {{ color: #10b981; }}
-            .timer-actions {{
-                display: flex;
-                align-items: center;
-                gap: 5px;
-                flex-shrink: 0;
-            }}
-            button {{
-                border: none;
-                border-radius: 9px;
-                font-weight: 800;
-                font-size: 13px;
-                cursor: pointer;
-                height: 32px;
-                display: inline-flex;
-                align-items: center;
-                justify-content: center;
-                transition: transform 0.1s ease;
-            }}
-            button:active {{ transform: scale(0.95); }}
-            .btn-start {{ width: 38px; padding: 0; }}
-            .btn-reset {{
-                background: rgba(255, 255, 255, 0.08);
-                color: rgba(255, 255, 255, 0.85);
-                border: 1px solid rgba(255, 255, 255, 0.15);
-                width: 30px;
-                padding: 0;
-            }}
-            .progress-track {{
-                width: 100%;
-                height: 4px;
-                background: rgba(255, 255, 255, 0.1);
-                border-radius: 99px;
-                overflow: hidden;
-            }}
-            .progress-fill {{
-                height: 100%;
-                width: 100%;
-                border-radius: 99px;
-                transition: width 0.2s linear;
-            }}
-        </style>
-        </head>
-        <body>
-            <div class="timers-wrap">
-                {cards_html}
-            </div>
-
-            <script>
-                const timers = {{}};
-                {js_init}
-
-                function formatTime(sec) {{
-                    const s = Math.max(0, Math.ceil(sec));
-                    const m = Math.floor(s / 60);
-                    const r = s % 60;
-                    return String(m).padStart(2, "0") + ":" + String(r).padStart(2, "0");
-                }}
-
-                function playBeep() {{
-                    try {{
-                        if (navigator.vibrate) navigator.vibrate([220, 100, 220]);
-                        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-                        const osc = ctx.createOscillator();
-                        const gain = ctx.createGain();
-                        osc.type = "sine";
-                        osc.frequency.setValueAtTime(880, ctx.currentTime);
-                        gain.gain.setValueAtTime(0.2, ctx.currentTime);
-                        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
-                        osc.connect(gain);
-                        gain.connect(ctx.destination);
-                        osc.start();
-                        osc.stop(ctx.currentTime + 0.45);
-                    }} catch (e) {{}}
-                }}
-
-                function updateUI(id) {{
-                    const t = timers[id];
-                    if (!t) return;
-                    document.getElementById("display_" + id).textContent = formatTime(t.remaining);
-                    const pct = t.total > 0 ? Math.max(0, Math.min(100, (t.remaining / t.total) * 100)) : 0;
-                    document.getElementById("bar_" + id).style.width = pct + "%";
-                }}
-
-                function toggleTimer(id) {{
-                    const t = timers[id];
-                    if (!t) return;
-                    const displayEl = document.getElementById("display_" + id);
-                    const btnEl = document.getElementById("btn_" + id);
-
-                    if (t.intervalId) {{
-                        clearInterval(t.intervalId);
-                        t.intervalId = null;
-                        btnEl.textContent = "▶";
-                        return;
+        <script>
+        (function() {{
+            const parentWin = window.parent;
+            const parentDoc = parentWin.document;
+            const SHEET_ID = {repr(str(id_foglio))};
+            const DRAFT_KEY = "endufit_draft_" + SHEET_ID;
+    
+            function impostaMetaNoCache(doc) {{
+                if (!doc || !doc.head) return;
+                const metas = [
+                    ["Cache-Control", "no-cache, no-store, must-revalidate"],
+                    ["Pragma", "no-cache"],
+                    ["Expires", "0"]
+                ];
+                metas.forEach(([equiv, content]) => {{
+                    let tag = doc.querySelector(`meta[http-equiv="${{equiv}}"]`);
+                    if (!tag) {{
+                        tag = doc.createElement("meta");
+                        tag.setAttribute("http-equiv", equiv);
+                        doc.head.appendChild(tag);
                     }}
-
-                    if (t.remaining <= 0) {{
-                        t.remaining = t.total;
-                        displayEl.classList.remove("done");
+                    tag.setAttribute("content", content);
+                }});
+            }}
+    
+            function impostaIconaApp(doc) {{
+                if (!doc || doc.__endufitIconApplied) return;
+                doc.__endufitIconApplied = true;
+                try {{
+                    const canvas = doc.createElement("canvas");
+                    canvas.width = 512;
+                    canvas.height = 512;
+                    const ctx = canvas.getContext("2d");
+    
+                    ctx.fillStyle = "#10283E";
+                    ctx.fillRect(0, 0, 512, 512);
+    
+                    ctx.strokeStyle = "#F5D000";
+                    ctx.lineWidth = 22;
+                    ctx.lineCap = "butt";
+    
+                    ctx.beginPath();
+                    ctx.moveTo(240, 98);
+                    ctx.quadraticCurveTo(185, 98, 138, 126);
+                    ctx.stroke();
+    
+                    ctx.beginPath();
+                    ctx.moveTo(240, 88);
+                    ctx.lineTo(240, 424);
+                    ctx.stroke();
+    
+                    ctx.beginPath();
+                    ctx.moveTo(144, 215);
+                    ctx.lineTo(240, 215);
+                    ctx.stroke();
+    
+                    ctx.beginPath();
+                    ctx.moveTo(240, 414);
+                    ctx.quadraticCurveTo(185, 414, 138, 386);
+                    ctx.stroke();
+    
+                    ctx.beginPath();
+                    ctx.moveTo(272, 98);
+                    ctx.quadraticCurveTo(327, 98, 374, 126);
+                    ctx.stroke();
+    
+                    ctx.beginPath();
+                    ctx.moveTo(272, 88);
+                    ctx.lineTo(272, 422);
+                    ctx.stroke();
+    
+                    ctx.beginPath();
+                    ctx.moveTo(272, 308);
+                    ctx.lineTo(364, 308);
+                    ctx.stroke();
+    
+                    const iconUrl = canvas.toDataURL("image/png");
+                    doc.querySelectorAll('link[rel="shortcut icon"], link[rel="icon"], link[rel="apple-touch-icon"]').forEach(el => el.remove());
+    
+                    const appleTouchIcon = doc.createElement("link");
+                    appleTouchIcon.rel = "apple-touch-icon";
+                    appleTouchIcon.href = iconUrl;
+                    doc.head.appendChild(appleTouchIcon);
+    
+                    const favicon = doc.createElement("link");
+                    favicon.rel = "icon";
+                    favicon.type = "image/png";
+                    favicon.href = iconUrl;
+                    doc.head.appendChild(favicon);
+                }} catch (e) {{}}
+            }}
+    
+            function forzaSfondoScuroDocumento(doc) {{
+                if (!doc) return;
+                try {{
+                    doc.documentElement.style.setProperty("background-color", "#050A18", "important");
+                    doc.documentElement.style.setProperty("color-scheme", "dark", "important");
+                    if (doc.body) {{
+                        doc.body.style.setProperty("background-color", "#050A18", "important");
+                        doc.body.style.setProperty("color-scheme", "dark", "important");
                     }}
-
-                    t.endTime = Date.now() + t.remaining * 1000;
-                    btnEl.textContent = "⏸";
-
-                    t.intervalId = setInterval(() => {{
-                        t.remaining = (t.endTime - Date.now()) / 1000;
-                        if (t.remaining <= 0) {{
-                            t.remaining = 0;
-                            clearInterval(t.intervalId);
-                            t.intervalId = null;
-                            updateUI(id);
-                            displayEl.classList.add("done");
-                            btnEl.textContent = "▶";
-                            playBeep();
-                        }} else {{
-                            updateUI(id);
+                    let metaTheme = doc.querySelector('meta[name="theme-color"]');
+                    if (!metaTheme) {{
+                        metaTheme = doc.createElement("meta");
+                        metaTheme.name = "theme-color";
+                        doc.head.appendChild(metaTheme);
+                    }}
+                    metaTheme.content = "#050A18";
+    
+                    let metaScheme = doc.querySelector('meta[name="color-scheme"]');
+                    if (!metaScheme) {{
+                        metaScheme = doc.createElement("meta");
+                        metaScheme.name = "color-scheme";
+                        doc.head.appendChild(metaScheme);
+                    }}
+                    metaScheme.content = "dark";
+                }} catch (e) {{}}
+            }}
+    
+            impostaMetaNoCache(parentDoc);
+            forzaSfondoScuroDocumento(parentDoc);
+            impostaIconaApp(parentDoc);
+            try {{
+                if (parentWin.top && parentWin.top.document) {{
+                    impostaMetaNoCache(parentWin.top.document);
+                    forzaSfondoScuroDocumento(parentWin.top.document);
+                    impostaIconaApp(parentWin.top.document);
+                }}
+            }} catch (e) {{}}
+    
+            // --- 1. SALVATAGGIO BOZZA 100% LOCALE (ZERO CHIAMATE FINO ALLA CONSEGNA) ---
+            function leggiBozzaLocale() {{
+                try {{
+                    const raw = parentWin.localStorage.getItem(DRAFT_KEY);
+                    return raw ? JSON.parse(raw) : {{}};
+                }} catch (e) {{
+                    return {{}};
+                }}
+            }}
+    
+            function scriviBozzaLocale(obj) {{
+                try {{
+                    parentWin.localStorage.setItem(DRAFT_KEY, JSON.stringify(obj));
+                }} catch (e) {{}}
+            }}
+    
+            function impostaValoreReact(el, val) {{
+                const proto = el.tagName === "TEXTAREA"
+                    ? parentWin.HTMLTextAreaElement.prototype
+                    : parentWin.HTMLInputElement.prototype;
+                const setter = Object.getOwnPropertyDescriptor(proto, "value").set;
+                setter.call(el, val);
+                el.dispatchEvent(new Event("input", {{ bubbles: true }}));
+                el.dispatchEvent(new Event("change", {{ bubbles: true }}));
+            }}
+    
+            function mappaCampiScheda() {{
+                const campi = [];
+                const expanders = parentDoc.querySelectorAll('div[data-testid="stExpander"]');
+                expanders.forEach((exp, expIdx) => {{
+                    const titleEl = exp.querySelector("summary p");
+                    const rawTitle = titleEl ? titleEl.textContent.split("—")[0].trim() : ("es_" + expIdx);
+                    const rows = exp.querySelectorAll('div[data-testid="stHorizontalBlock"]');
+                    let setIdx = 0;
+                    rows.forEach((row) => {{
+                        const inputs = row.querySelectorAll("input");
+                        if (inputs.length >= 2) {{
+                            campi.push({{ key: `ex::${{rawTitle}}::set::${{setIdx}}::rip`, el: inputs[0] }});
+                            campi.push({{ key: `ex::${{rawTitle}}::set::${{setIdx}}::kg`, el: inputs[1] }});
+                            setIdx++;
                         }}
-                    }}, 200);
+                    }});
+                }});
+                const textareas = parentDoc.querySelectorAll("textarea");
+                textareas.forEach((ta, idx) => {{
+                    campi.push({{ key: `ta::${{idx}}`, el: ta }});
+                }});
+                return campi;
+            }}
+    
+            function salvaBozzaCorrente() {{
+                if (parentDoc.getElementById("endufit-saved-flag")) {{
+                    try {{ parentWin.localStorage.removeItem(DRAFT_KEY); }} catch (e) {{}}
+                    return;
                 }}
-
-                function resetTimer(id) {{
-                    const t = timers[id];
-                    if (!t) return;
-                    if (t.intervalId) {{
-                        clearInterval(t.intervalId);
-                        t.intervalId = null;
+                const bozza = leggiBozzaLocale();
+                const campi = mappaCampiScheda();
+                if (campi.length === 0) return;
+    
+                campi.forEach(({{ key, el }}) => {{
+                    const v = (el.value || "").trim();
+                    if (v !== "" && v !== "0" && v !== "0.0" && v !== "0,0") {{
+                        bozza[key] = el.value;
+                    }} else {{
+                        delete bozza[key];
                     }}
-                    t.remaining = t.total;
-                    document.getElementById("display_" + id).classList.remove("done");
-                    document.getElementById("btn_" + id).textContent = "▶";
-                    updateUI(id);
+                }});
+                scriviBozzaLocale(bozza);
+            }}
+    
+            function ripristinaBozzaLocale() {{
+                if (parentDoc.getElementById("endufit-saved-flag")) {{
+                    try {{ parentWin.localStorage.removeItem(DRAFT_KEY); }} catch (e) {{}}
+                    return;
                 }}
-
-                Object.keys(timers).forEach(updateUI);
-            </script>
-        </body>
-        </html>
+                const bozza = leggiBozzaLocale();
+                const keys = Object.keys(bozza);
+                if (keys.length === 0) return;
+    
+                const campi = mappaCampiScheda();
+                campi.forEach(({{ key, el }}) => {{
+                    if (el.dataset.endufitRestored === "1") return;
+                    if (Object.prototype.hasOwnProperty.call(bozza, key)) {{
+                        const curr = (el.value || "").trim();
+                        if (curr === "" || curr === "0" || curr === "0.0" || curr === "0,0") {{
+                            impostaValoreReact(el, bozza[key]);
+                        }}
+                        el.dataset.endufitRestored = "1";
+                    }}
+                }});
+            }}
+    
+            if (!parentWin.__endufitLocalDraftBound) {{
+                parentWin.__endufitLocalDraftBound = true;
+                parentDoc.addEventListener("input", function(e) {{
+                    if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) {{
+                        salvaBozzaCorrente();
+                    }}
+                }}, true);
+                parentDoc.addEventListener("change", function(e) {{
+                    if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) {{
+                        salvaBozzaCorrente();
+                    }}
+                }}, true);
+            }}
+    
+            setTimeout(ripristinaBozzaLocale, 250);
+            setTimeout(ripristinaBozzaLocale, 900);
+    
+            // --- 2. RICARICA ANTI-CACHE ALLA RIAPERTURA DELL'APP ---
+            function ricaricaSenzaCache() {{
+                try {{
+                    const url = new URL(parentWin.location.href);
+                    if (SHEET_ID && !url.searchParams.get("id")) {{
+                        url.searchParams.set("id", SHEET_ID);
+                    }}
+                    url.searchParams.set("_cb", String(Date.now()));
+                    parentWin.location.replace(url.toString());
+                }} catch (e) {{
+                    parentWin.location.reload();
+                }}
+            }}
+    
+            if (!parentWin.__endufitAutoRefreshBound) {{
+                parentWin.__endufitAutoRefreshBound = true;
+                let hiddenAt = null;
+    
+                parentDoc.addEventListener("visibilitychange", function() {{
+                    if (parentDoc.visibilityState === "hidden") {{
+                        hiddenAt = Date.now();
+                        salvaBozzaCorrente();
+                    }} else if (parentDoc.visibilityState === "visible" && hiddenAt !== null) {{
+                        const elapsed = Date.now() - hiddenAt;
+                        hiddenAt = null;
+                        if (elapsed > 15000) {{
+                            ricaricaSenzaCache();
+                        }}
+                    }}
+                }});
+    
+                parentWin.addEventListener("pageshow", function(e) {{
+                    if (e.persisted) {{
+                        ricaricaSenzaCache();
+                    }}
+                }});
+            }}
+    
+            if (parentWin.__endufitKeyboardScrollV3) return;
+            parentWin.__endufitKeyboardScrollV3 = true;
+    
+            function getAncestors(el) {{
+                const list = [];
+                let curr = el ? el.parentElement : null;
+                while (curr) {{
+                    list.push(curr);
+                    curr = curr.parentElement;
+                }}
+                return list;
+            }}
+    
+            function portaCampoInAlto(el) {{
+                if (!el) return;
+                const tag = el.tagName;
+                if (tag !== "INPUT" && tag !== "TEXTAREA") return;
+    
+                if (parentWin.scrollY !== 0) {{
+                    parentWin.scrollTo(0, 0);
+                }}
+    
+                const widgetBox =
+                    el.closest('[data-testid="stHorizontalBlock"]') ||
+                    el.closest('[data-testid="stNumberInput"]') ||
+                    el.closest('[data-testid="stTextArea"]') ||
+                    el.closest('[data-baseweb="input"]') ||
+                    el;
+    
+                const vv = parentWin.visualViewport;
+                const vvTop = vv ? vv.offsetTop : 0;
+                const rect = widgetBox.getBoundingClientRect();
+    
+                const targetTop = vvTop + 65;
+                const delta = rect.top - targetTop;
+    
+                if (Math.abs(delta) < 4) return;
+    
+                let remaining = delta;
+                const candidates = [
+                    ...getAncestors(widgetBox),
+                    parentDoc.querySelector('section[data-testid="stMain"]'),
+                    parentDoc.querySelector('[data-testid="stAppViewContainer"]'),
+                    parentDoc.querySelector('.stApp'),
+                    parentDoc.scrollingElement || parentDoc.documentElement,
+                    parentDoc.body
+                ];
+    
+                const seen = new Set();
+                for (const scroller of candidates) {{
+                    if (!scroller || seen.has(scroller)) continue;
+                    seen.add(scroller);
+    
+                    const maxScroll = scroller.scrollHeight - scroller.clientHeight;
+                    if (maxScroll > 5) {{
+                        const before = scroller.scrollTop;
+                        scroller.scrollTop = Math.max(0, Math.min(maxScroll, before + remaining));
+                        const moved = scroller.scrollTop - before;
+                        remaining -= moved;
+                        if (Math.abs(remaining) < 2) break;
+                    }}
+                }}
+            }}
+    
+            function schedulaSpostamento(target) {{
+                if (!target || (target.tagName !== "INPUT" && target.tagName !== "TEXTAREA")) return;
+                [50, 180, 350, 550].forEach(delay => {{
+                    setTimeout(() => {{
+                        if (parentDoc.activeElement === target) {{
+                            portaCampoInAlto(target);
+                        }}
+                    }}, delay);
+                }});
+            }}
+    
+            parentDoc.addEventListener("focusin", function(e) {{
+                schedulaSpostamento(e.target);
+            }}, true);
+    
+            parentDoc.addEventListener("click", function(e) {{
+                const inp = e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")
+                    ? e.target
+                    : (e.target && e.target.closest ? e.target.closest("input, textarea") : null);
+                if (inp) schedulaSpostamento(inp);
+            }}, true);
+    
+            if (parentWin.visualViewport) {{
+                const onViewportChange = () => {{
+                    if (parentWin.scrollY !== 0) {{
+                        parentWin.scrollTo(0, 0);
+                    }}
+                    const active = parentDoc.activeElement;
+                    if (active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA")) {{
+                        portaCampoInAlto(active);
+                    }}
+                }};
+                parentWin.visualViewport.addEventListener("resize", onViewportChange);
+                parentWin.visualViewport.addEventListener("scroll", onViewportChange);
+            }}
+        }})();
+        </script>
         """,
-        height=76,
+        height=0,
+        width=0,
     )
-
 
 # --- 1. AUTENTICAZIONE GOOGLE (IN CACHE) ---
 @st.cache_resource(ttl=3600)
@@ -1759,6 +1948,7 @@ def pulsante_form(label, key, tipo="secondary", full_width=True):
 @st.fragment
 def render_sezione_allenamento():
     if st.session_state.get("dati_salvati", False):
+        st.markdown('<div id="endufit-saved-flag"></div>', unsafe_allow_html=True)
         st.success("Dati inviati al coach! 🔥 Puoi chiudere questa pagina.")
         if st.button("Inserisci un'altra scheda"):
             st.session_state.dati_salvati = False
@@ -2173,10 +2363,16 @@ def render_sezione_allenamento():
                 righe_da_inserire.append(["Data", "RPE", "Feedback"])
 
             righe_da_inserire.append(
-                [
+                ([""] * offset_col_data)
+                + [
                     data_sessione.strftime("%d/%m/%Y"),
-                    str(rpe_seduta).replace(".", ","),
-                    feedback_seduta,
+                    es,
+                    i + 1,
+                    rip,
+                    kg_str,
+                    tonnellaggio_str,
+                    val_rpe,
+                    val_feedback,
                 ]
             )
 
