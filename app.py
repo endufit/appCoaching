@@ -1770,8 +1770,15 @@ def render_sezione_allenamento():
         return
 
     st.write("### Registra la sessione di oggi")
-    data_sessione = st.date_input("Data della sessione", datetime.date.today())
-
+    try:
+        data_sessione = st.date_input(
+            "Data della sessione",
+            value=datetime.date.today(),
+            format="DD/MM/YYYY",
+        )
+    except TypeError:
+        data_sessione = st.date_input("Data della sessione", datetime.date.today())
+    
     if is_fitness:
         if not giorni_disponibili:
             st.warning(
@@ -2089,7 +2096,6 @@ def render_sezione_allenamento():
                     sheet_storico.append_rows(
                         righe_da_inserire, value_input_option="USER_ENTERED"
                     )
-                    scarica_dati_fogli_v2.clear()
                     st.session_state.dati_salvati = True
                     st.session_state.contatore_serie = {}
                     st.session_state.es_aperto = None
